@@ -576,7 +576,7 @@ function semanticEnvelopesOverlap(leftName, rightName) {
 /**
  * @param {string} name
  * @returns {boolean}
- * @ensures reserved: implies(name === 'CON' || name === 'con' || name === 'nul.txt' || name === 'COM1' || name === 'aux', result)
+ * @ensures reserved: implies(name === 'CON' || name === 'con' || name === 'nul.txt' || name === 'con .html' || name === 'COM1' || name === 'aux', result)
  * @ensures ordinary: implies(name === 'console' || name === 'file.txt' || name === 'com0' || name === '', !result)
  */
 function windowsDeviceName(name) {
