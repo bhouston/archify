@@ -2,6 +2,17 @@
 import { rectsOverlap } from './geometry.mjs';
 import { decodeNumericReferences, isSelfClosingTag, parseHtmlSvgAttrs, parseSvgLength, parseSvgNumberList, svgTagsWithViewports, SVG_TAG_TOKEN } from './svg-tags.mjs';
 
+/**
+ * @param {readonly [number, number]} o
+ * @param {readonly [number, number]} a
+ * @param {readonly [number, number]} b
+ * @returns {number}
+ * @requires Math.abs(a[0]) <= 1e6 && Math.abs(a[1]) <= 1e6 && Math.abs(b[0]) <= 1e6 && Math.abs(b[1]) <= 1e6 && Math.abs(o[0]) <= 1e6 && Math.abs(o[1]) <= 1e6
+ * @ensures repeated: implies(a[0] === o[0] && a[1] === o[1], result === 0)
+ * @ensures level: implies(o[1] === a[1] && a[1] === b[1], result === 0)
+ */
+const turnDirection = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+
 const ARROWHEAD_POINTS = [[0, 7], [10, 3.5], [0, 0]];
 // The open chevron used by the connector families: a filled concave outline
 // whose sharp tip sits on the marker reference point and whose rounded arm
@@ -71,17 +82,6 @@ const CSS_NAMED_COLORS = new Set(`
 const CSS_NUMBER = /[+-]?(?:\d*\.\d+|\d+)(?:e[+-]?\d+)?/;
 const CSS_NUMBER_OR_PERCENT = new RegExp(`^${CSS_NUMBER.source}%?$`);
 const CSS_HUE = new RegExp(`^${CSS_NUMBER.source}(?:deg|grad|rad|turn)?$`);
-
-/**
- * @param {readonly [number, number]} o
- * @param {readonly [number, number]} a
- * @param {readonly [number, number]} b
- * @returns {number}
- * @requires Math.abs(a[0]) <= 1e6 && Math.abs(a[1]) <= 1e6 && Math.abs(b[0]) <= 1e6 && Math.abs(b[1]) <= 1e6 && Math.abs(o[0]) <= 1e6 && Math.abs(o[1]) <= 1e6
- * @ensures repeated: implies(a[0] === o[0] && a[1] === o[1], result === 0)
- * @ensures level: implies(o[1] === a[1] && a[1] === b[1], result === 0)
- */
-const turnDirection = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
 
 function convexHull(points) {
   const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
