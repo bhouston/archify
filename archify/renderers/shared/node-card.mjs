@@ -1,3 +1,4 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 import { brandMetadataFor, renderBrandMark } from './brand-marks.mjs';
 import {
   changeNodeAttrs, isChangeMarked, NODE_BADGE_CLEARANCE, nodeChangeBadgePos, renderChangeBadge,
@@ -9,6 +10,8 @@ import {
 import { esc, renderSemanticSigil } from './utils.mjs';
 
 export const NODE_CARD_RADIUS = 8;
+
+const extraHeight = row => (row.leading || 0) * ((row.parts?.length ?? 1) - 1);
 
 // Keep each row and the semantic glyph as direct children of the node so
 // Viewer editing, selection, animation and offline exports share one scene.
@@ -34,7 +37,6 @@ export function renderNodeCard(node, layout, {
   });
   const mark = drilldowns.length ? renderDrilldownMark({ ...node, x: x - drilldownOffset }) : '';
 
-  const extraHeight = row => (row.leading || 0) * ((row.parts?.length ?? 1) - 1);
   const avoid = row => ({
     x: x + row.x, y: y + row.y - row.font * 1.1 - extraHeight(row) / 2,
     width: row.advance, height: row.font * 1.45 + extraHeight(row),

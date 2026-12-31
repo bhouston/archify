@@ -1,3 +1,4 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 import { rectsOverlap } from './geometry.mjs';
 import { decodeNumericReferences, isSelfClosingTag, parseHtmlSvgAttrs, parseSvgLength, parseSvgNumberList, svgTagsWithViewports, SVG_TAG_TOKEN } from './svg-tags.mjs';
 
@@ -71,13 +72,14 @@ const CSS_NUMBER = /[+-]?(?:\d*\.\d+|\d+)(?:e[+-]?\d+)?/;
 const CSS_NUMBER_OR_PERCENT = new RegExp(`^${CSS_NUMBER.source}%?$`);
 const CSS_HUE = new RegExp(`^${CSS_NUMBER.source}(?:deg|grad|rad|turn)?$`);
 
+const turnDirection = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+
 function convexHull(points) {
   const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
   const half = list => {
     const out = [];
     for (const point of list) {
-      while (out.length >= 2 && cross(out.at(-2), out.at(-1), point) <= 0) out.pop();
+      while (out.length >= 2 && turnDirection(out.at(-2), out.at(-1), point) <= 0) out.pop();
       out.push(point);
     }
     out.pop();

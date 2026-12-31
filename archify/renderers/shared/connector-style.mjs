@@ -1,3 +1,4 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 import { CHEVRON_POLYGON } from './arrowhead.mjs';
 import { roundedPath, roundedPathSegments } from './geometry.mjs';
 
@@ -21,7 +22,7 @@ export const JUNCTION_HALO_WIDTH = 1.8;
 const MINIMUM_SHARED_RUN = 4;
 // Distance a junction keeps from the shared port dot or arrowhead tip.
 const JUNCTION_CLEARANCE = { forward: PORT_DOT_OFFSET + PORT_DOT_RADIUS + 3.2 + 2, backward: 15 };
-const BASE_TONES = ['default', 'emphasis', 'security', 'dashed'];
+const BASE_TONES = Object.freeze(['default', 'emphasis', 'security', 'dashed']);
 
 export function connectorPath(points, radius = CONNECTOR_CORNER_RADIUS, clamp = CONNECTOR_CORNER_CLAMP) {
   return roundedPath(points, radius, clamp);
@@ -112,11 +113,15 @@ function direction(a, b) {
   return length ? [dx / length, dy / length, length] : null;
 }
 
+const samePoint = (p, q) => Math.abs(p[0] - q[0]) < 1e-6 && Math.abs(p[1] - q[1]) < 1e-6;
+
+const shorterNeighbour = (route, k) => Math.min(Math.hypot(route[k][0] - route[k - 1][0], route[k][1] - route[k - 1][1]),
+  Math.hypot(route[k + 1][0] - route[k][0], route[k + 1][1] - route[k][1]));
+
 // Walk two polylines from their common start while they stay collinear and
 // return the point where the first of them leaves the shared stem: the
 // divergence vertex pulled back by the larger drawn corner radius there.
 function divergence(a, b, cornersA, cornersB, clearance) {
-  const same = (p, q) => Math.abs(p[0] - q[0]) < 1e-6 && Math.abs(p[1] - q[1]) < 1e-6;
   let i = 0, j = 0, point = a[0], shared = 0, back = null;
   while (i < a.length - 1 && j < b.length - 1) {
     const da = direction(point, a[i + 1]);
@@ -128,22 +133,22 @@ function divergence(a, b, cornersA, cornersB, clearance) {
     point = [point[0] + da[0] * step, point[1] + da[1] * step];
     shared += step;
     back = da;
-    if (same(point, a[i + 1])) i += 1;
-    if (same(point, b[j + 1])) j += 1;
+    if (samePoint(point, a[i + 1])) i += 1;
+    if (samePoint(point, b[j + 1])) j += 1;
   }
   // A route that ends on the stem is an endpoint, not a branch.
   if (!back || i >= a.length - 1 || j >= b.length - 1 || shared < MINIMUM_SHARED_RUN) return null;
-  const turnA = i > 0 && same(point, a[i]), turnB = j > 0 && same(point, b[j]);
+  const turnA = i > 0 && samePoint(point, a[i]), turnB = j > 0 && samePoint(point, b[j]);
   const offset = Math.max(turnA ? cornersA[i - 1] : 0, turnB ? cornersB[j - 1] : 0);
   // Keep the dot clear of the departure port dot or the arrowhead.
   if (shared - offset < clearance) return null;
   // The shorter neighbouring segment of each turning route bounds the corner a
   // differently-styled surface (the hand-drawn presets) may draw there.
-  const span = (route, k) => Math.min(Math.hypot(route[k][0] - route[k - 1][0], route[k][1] - route[k - 1][1]),
-    Math.hypot(route[k + 1][0] - route[k][0], route[k + 1][1] - route[k][1]));
-  const limits = [turnA ? span(a, i) : null, turnB ? span(b, j) : null].filter(value => value !== null);
+  const limits = [turnA ? shorterNeighbour(a, i) : null, turnB ? shorterNeighbour(b, j) : null].filter(value => value !== null);
   return { point: [point[0] - back[0] * offset, point[1] - back[1] * offset], vertex: point, back, limits, shared };
 }
+
+const roundCents = value => Math.round(value * 100) / 100;
 
 // Branch (shared start) and merge (shared end) dots for routes that run
 // together on one stem before separating. Each route supplies its points,
@@ -180,10 +185,9 @@ export function connectorJunctions(routes) {
           keys.add(a.key);
           keys.add(b.key);
           const tone = (existing ? existing.tone === a.tone : true) && a.tone === b.tone ? a.tone : 'default';
-          const round = value => Math.round(value * 100) / 100;
           junctions.set(key, {
-            point: split.point.map(round), vertex: split.vertex.map(round), back: split.back.slice(0, 2).map(round),
-            limit: round(Math.min(...(existing ? [existing.limit] : []), ...split.limits, split.shared)), keys, tone, end,
+            point: split.point.map(roundCents), vertex: split.vertex.map(roundCents), back: split.back.slice(0, 2).map(roundCents),
+            limit: roundCents(Math.min(...(existing ? [existing.limit] : []), ...split.limits, split.shared)), keys, tone, end,
           });
         }
       }

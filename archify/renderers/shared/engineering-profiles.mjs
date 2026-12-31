@@ -1,3 +1,4 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 import { rendererEnv } from './renderer-context.mjs';
 import { throwDiagnosticError } from './diagnostics.mjs';
 
@@ -10,7 +11,7 @@ export function findMalformedScalar(text) {
     const code = text.charCodeAt(index);
     if (code === 0) return { kind: 'nul', codeUnit: 'U+0000', offset: index };
     if (code < 0xD800 || code > 0xDFFF) continue;
-    const next = text.charCodeAt(index + 1);
+    const next = index + 1 < text.length ? text.charCodeAt(index + 1) : NaN;
     if (code <= 0xDBFF && next >= 0xDC00 && next <= 0xDFFF) {
       index += 1;
       continue;

@@ -1,3 +1,4 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 // Shared text measurement for node cards and their overflow diagnostics.
 import { resolveNodeDrilldowns } from './svg-semantics.mjs';
 import { textUnits, SIGIL_BADGE_SIZE } from './utils.mjs';
@@ -5,10 +6,10 @@ import { textUnits, SIGIL_BADGE_SIZE } from './utils.mjs';
 // widthFactor: px of advance width per text unit, per px of font size.
 // horizontalPadding: total px reserved inside the box so text never touches
 // the border.
-export const nodeTextFit = {
+export const nodeTextFit = Object.freeze({
   widthFactor: 0.6,
   horizontalPadding: 8,
-};
+});
 
 // Largest font size at or below `preferred` that fits `text` inside `width`,
 // floored at `minimum` — below that the text is no longer legible and the

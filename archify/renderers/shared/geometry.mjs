@@ -1,3 +1,4 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 import { rendererEnv } from './renderer-context.mjs';
 // Geometry helpers shared by all typed renderers. Every function here is
 // pure; renderers own their layout tables and pass measured rects
@@ -172,6 +173,7 @@ function routeBounds(route) {
   let y1 = Infinity;
   let x2 = -Infinity;
   let y2 = -Infinity;
+  /** @invariant implies(route.points.length === 0, x1 === Infinity && y1 === Infinity && x2 === -Infinity && y2 === -Infinity) */
   for (const [x, y] of route.points) {
     x1 = Math.min(x1, x);
     y1 = Math.min(y1, y);
@@ -644,21 +646,22 @@ function pointLiesOnSegment(point, start, end) {
     && point[1] <= Math.max(start[1], end[1]) + epsilon;
 }
 
+const nearPoint = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) <= 0.0001;
+
 // A bend meeting another route's interior can look like a branch even when
 // no pair of segment interiors forms a proper X. Keep actual route endpoints
 // out of this geometric query; callers decide which relationships are allowed
 // to share junctions. Collinear corridors remain a separate quality measure.
 export function polylineBendContacts(left, right) {
   const contacts = [];
-  const near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) <= 0.0001;
   for (const [points, other] of [[left, right], [right, left]]) {
     if (other.length < 2) continue;
     for (let index = 1; index < points.length - 1; index += 1) {
       const point = points[index];
       if (Math.abs(crossProduct(points[index - 1], point, points[index + 1])) <= 0.0001
-        || near(point, other[0]) || near(point, other.at(-1))) continue;
+        || nearPoint(point, other[0]) || nearPoint(point, other.at(-1))) continue;
       if (other.slice(1).some((end, segment) => pointLiesOnSegment(point, other[segment], end))
-        && !contacts.some(otherPoint => near(point, otherPoint))) contacts.push(point);
+        && !contacts.some(otherPoint => nearPoint(point, otherPoint))) contacts.push(point);
     }
   }
   return contacts;
@@ -849,19 +852,22 @@ export function collectAmbiguousCorridors({
   return hits;
 }
 
+const trunkVariant = (edge) => edge.variant || 'default';
+
+const trunkWidth = (edge) => edge.width || (trunkVariant(edge) === 'emphasis' ? 1.8 : 1.4);
+
+const samePoint = (p, q) => Math.abs(p[0] - q[0]) < 0.0001 && Math.abs(p[1] - q[1]) < 0.0001;
+
 function shortWorkflowTrunk(left, right, leftSegment, rightSegment, length) {
   if (length > 24 + 0.0001) return false;
   const a = left.relation, b = right.relation;
-  const variant = (edge) => edge.variant || 'default';
-  const width = (edge) => edge.width || (variant(edge) === 'emphasis' ? 1.8 : 1.4);
-  if (variant(a) !== variant(b) || width(a) !== width(b) || (a.role || '') !== (b.role || '')) return false;
-  const same = (p, q) => Math.abs(p[0] - q[0]) < 0.0001 && Math.abs(p[1] - q[1]) < 0.0001;
+  if (trunkVariant(a) !== trunkVariant(b) || trunkWidth(a) !== trunkWidth(b) || (a.role || '') !== (b.role || '')) return false;
   const source = left.sourceEndpoint !== false && right.sourceEndpoint !== false
     && a.from === b.from && leftSegment === 0 && rightSegment === 0
-    && same(left.points[0], right.points[0]);
+    && samePoint(left.points[0], right.points[0]);
   const target = left.targetEndpoint !== false && right.targetEndpoint !== false
     && a.to === b.to && leftSegment === left.points.length - 2 && rightSegment === right.points.length - 2
-    && same(left.points.at(-1), right.points.at(-1));
+    && samePoint(left.points.at(-1), right.points.at(-1));
   if (!source && !target) return false;
   const p = left.points[leftSegment], q = left.points[leftSegment + 1];
   const r = right.points[rightSegment], s = right.points[rightSegment + 1];
@@ -1579,14 +1585,15 @@ function collinearAxisOverlap(a, b, c, d) {
   };
 }
 
+const oppositeSides = (left, right) => (left > 0.0001 && right < -0.0001) || (left < -0.0001 && right > 0.0001);
+
 export function properSegmentIntersection(a, b, c, d) {
   const abC = crossProduct(a, b, c);
   const abD = crossProduct(a, b, d);
   const cdA = crossProduct(c, d, a);
   const cdB = crossProduct(c, d, b);
   const epsilon = 0.0001;
-  const opposite = (left, right) => (left > epsilon && right < -epsilon) || (left < -epsilon && right > epsilon);
-  if (!opposite(abC, abD) || !opposite(cdA, cdB)) return null;
+  if (!oppositeSides(abC, abD) || !oppositeSides(cdA, cdB)) return null;
 
   const denominator = (a[0] - b[0]) * (c[1] - d[1]) - (a[1] - b[1]) * (c[0] - d[0]);
   if (Math.abs(denominator) < epsilon) return null;

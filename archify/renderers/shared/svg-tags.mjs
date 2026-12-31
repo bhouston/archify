@@ -1,3 +1,4 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 // Consume comments and CDATA as whole tokens, including any tag-like prose.
 // A quote opens a quoted attribute value only right after '='; a quote in
 // an unquoted value (for example data-note=it's) is literal text.
@@ -20,9 +21,15 @@ const ABSOLUTE_LENGTH_SCALES = new Map([
 // value tracking as extractSvgBlocks: the flag is only a '/' that sits outside
 // every attribute value, immediately before the '>'.
 export function isSelfClosingTag(token) {
+  /** @type {string | null} */
   let quote = null;
+  /** @type {string} */
   let value = 'none'; // 'none' | 'aname' (in attribute name) | 'afterName' (whitespace after a name) | 'pending' (just after '=') | 'unquoted'
   let slash = false; // the previous char was a '/' outside any attribute value
+  /**
+   * @invariant 1 <= k
+   * @invariant implies(slash, 2 <= k && k <= token.length && token[k - 1] === '/')
+   */
   for (let k = 1; k < token.length; k += 1) {
     const ch = token[k];
     if (quote !== null) {
@@ -216,7 +223,9 @@ const FOREIGN_BREAKOUT_TAGS = new Set([
 // name or an unquoted value it is literal text. Returns the index of the
 // '>', or -1 when the tag never terminates.
 export function endOfTag(source, from) {
+  /** @type {string | null} */
   let quote = null;
+  /** @type {string} */
   let value = 'none'; // 'none' | 'aname' (in attribute name) | 'afterName' (whitespace after a name) | 'pending' (just after '=') | 'unquoted'
   let k = from;
   while (k < source.length) {
@@ -258,11 +267,15 @@ function htmlTagNameAt(source, start, tag) {
 }
 
 function htmlRawTextEnd(source, from, tag) {
-  let close = from;
-  while ((close = source.indexOf('</', close)) !== -1) {
+  let close = source.indexOf('</', from);
+  /**
+   * @invariant close === -1 || (from <= close && close + 2 <= source.length)
+   * @decreases close === -1 ? 0 : source.length - close
+   */
+  while (close !== -1) {
     const nameStart = close + 2;
     if (htmlTagNameAt(source, nameStart, tag)) return close;
-    close = nameStart;
+    close = source.indexOf('</', nameStart);
   }
   return source.length;
 }
@@ -299,6 +312,8 @@ function htmlScriptDataEnd(source, from) {
   return source.length;
 }
 
+const contextKey = ({ tag, ns }) => ns !== 'html' ? `${ns}:${tag}` : (tag === 'template' || tag === 'noscript' ? `#${tag}` : tag);
+
 // Walk source tags in order with the HTML, foreign-content, and template
 // contexts needed by the static checkers. Closing offsets distinguish an
 // explicit end tag from elements popped implicitly by that tag.
@@ -306,7 +321,6 @@ export function walkHtmlTags(source, { onOpen, onClose, onIgnore, onDetachBody, 
   const contexts = [];
   // Index open tags so repeated unmatched end tags cannot rescan the stack.
   const openTags = new Map();
-  const contextKey = ({ tag, ns }) => ns !== 'html' ? `${ns}:${tag}` : (tag === 'template' || tag === 'noscript' ? `#${tag}` : tag);
   let templateDepth = 0;
   let noscriptDepth = 0;
   let inBody = false;

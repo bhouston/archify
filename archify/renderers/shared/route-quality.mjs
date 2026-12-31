@@ -1,3 +1,4 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 import { recordDiagnostic } from './diagnostics.mjs';
 import {
   asArray,
@@ -79,6 +80,7 @@ class MinHeap {
 
 function orthogonalLength(points) {
   let total = 0;
+  /** @invariant 0 <= index && total >= 0 && implies(points.length <= 1, total === 0) */
   for (let index = 0; index < points.length - 1; index += 1) {
     const [x1, y1] = points[index];
     const [x2, y2] = points[index + 1];
@@ -277,6 +279,11 @@ function writeGridMetrics(metrics, patch) {
   Object.assign(metrics, patch);
 }
 
+const matchesKeep = (value, keepA, keepB) => value === keepA || value === keepB
+  || (Number.isNaN(value) && (Number.isNaN(keepA) || Number.isNaN(keepB)));
+
+const directionOf = (side) => side === 'right' ? 0 : side === 'left' ? 1 : side === 'bottom' ? 2 : 3;
+
 export function shortestOrthogonalGridRoute({
   start,
   end,
@@ -388,8 +395,6 @@ export function shortestOrthogonalGridRoute({
   // Grid lines closer than a readable segment would let the search emit a
   // micro jog between two obstacle edges; keep the endpoint stubs and coalesce
   // the rest so every turn the route can take is at least one segment long.
-  const matchesKeep = (value, keepA, keepB) => value === keepA || value === keepB
-    || (Number.isNaN(value) && (Number.isNaN(keepA) || Number.isNaN(keepB)));
   const coalesce = (values, keepA, keepB, fillGaps) => {
     const sorted = values.sort((a, b) => a - b);
     if (!fillGaps) return sorted.filter((value, index) => (
@@ -543,7 +548,6 @@ export function shortestOrthogonalGridRoute({
     // the same corridor in a few long strokes. The first stub already leaves
     // the endpoint along its side and the last one arrives along the end side.
     const opposite = [1, 0, 3, 2];
-    const directionOf = (side) => side === 'right' ? 0 : side === 'left' ? 1 : side === 'bottom' ? 2 : 3;
     const sourceAxis = directionOf(fromSide);
     const targetAxis = opposite[directionOf(toSide)];
     const sourceState = sourceNode * 4 + sourceAxis;

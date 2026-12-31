@@ -1,3 +1,4 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 import { cachedNormalizedRoutePoints } from './route-shape-cache.mjs';
 import { hasAuthoredLabelPlacement, rectsOverlap, segmentRectClearanceWithin } from './geometry.mjs';
 import { maskCoversArrowhead } from './arrowhead.mjs';
@@ -6,6 +7,8 @@ import { indexSegments } from './spatial-grid.mjs';
 export function fallbackLabelRouteDistance(label) {
   return label.height * 2;
 }
+
+const ascentOf = label => Number.isFinite(label.ly) ? label.ly - label.y : 10;
 
 // A bounded fallback for an unpinned label whose usual position collides.
 // It never routes an edge, moves a node, expands the canvas, or rewrites input.
@@ -130,9 +133,8 @@ export function placeAutomaticLabels({
   );
   const clear = (rect, index) => cheap(rect, index) && deep(rect);
   // Wrapped captions keep their editing anchor midway between baselines.
-  const ascent = label => Number.isFinite(label.ly) ? label.ly - label.y : 10;
   const rectAt = (label, lx, ly) => ({
-    ...label, lx, ly, x: lx - label.width / 2, y: ly - ascent(label),
+    ...label, lx, ly, x: lx - label.width / 2, y: ly - ascentOf(label),
   });
   // Fixed fractions can miss a narrow free slot. Try the ends of the free
   // intervals beside an orthogonal segment, using obstacle edges rather
@@ -173,7 +175,7 @@ export function placeAutomaticLabels({
         .sort((left, right) => Math.abs(left - label[axis]) - Math.abs(right - label[axis]))
         .map(position => {
           const rect = { ...label, [axis]: position, [across]: offset };
-          return rectAt(label, rect.x + label.width / 2, rect.y + ascent(label));
+          return rectAt(label, rect.x + label.width / 2, rect.y + ascentOf(label));
         });
     });
   };
@@ -256,7 +258,7 @@ export function placeAutomaticLabels({
     // here. The full stroke and rounded corners are still checked below.
     const shafts = blockedShafts?.get(label.relationIndex) ?? [];
     const zones = protectedEndpoints.get(label.relationIndex) ?? [];
-    const labelAscent = ascent(label);
+    const labelAscent = ascentOf(label);
     const labelHalfWidth = label.width / 2;
     const perSegment = Math.max(1, Math.floor(24_000 / ownSegments.length));
     for (const segment of ownSegments) {

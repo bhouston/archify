@@ -1,13 +1,17 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 import { rendererContext } from './renderer-context.mjs';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 export const DEFAULT_LOCALE = 'en';
 
-const ESCAPE_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-
 export function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (character) => ESCAPE_MAP[character]);
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 // Bundled catalogs are package data, not renderer code. locales/manifest.json

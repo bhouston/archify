@@ -1,8 +1,10 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 import { esc, textUnits } from './utils.mjs';
 import { chevronMarkerShape, portMarkerDefinitions } from './connector-style.mjs';
 import { translateMessage } from './i18n.mjs';
 
 export const CHANGE_STATES = Object.freeze(['added', 'modified', 'removed', 'unchanged']);
+/** @type {ReadonlySet<string | undefined>} */
 const MARKED_STATES = new Set(['added', 'modified', 'removed']);
 const BADGE_GLYPH = { added: '+', modified: '~', removed: '\u2212' };
 const STROKE_VAR = { added: '--backend-stroke', modified: '--cloud-stroke', removed: '--security-stroke' };
@@ -109,18 +111,19 @@ export const NODE_BADGE_CLEARANCE = Object.freeze({
   y: CHANGE_BADGE_SIZES.node.height / 2 + CHANGE_BADGE_TEXT_CLEARANCE,
 });
 
+const roundTenth = (n) => Math.round(n * 10) / 10;
+
 export function nodeChangeBadgePos(rect, { rx = 8, rightInset = 0, minTop = 2, avoid = null } = {}) {
   const { width, height } = CHANGE_BADGE_SIZES.node;
   const halfW = width / 2;
   const halfH = height / 2;
-  const round1 = (n) => Math.round(n * 10) / 10;
   const place = (inset) => {
     const minCenterX = rect.x + Math.min(rect.width / 2, (inset ? CHANGE_BADGE_INSET : rx + 4) + halfW);
     const maxCenterX = rect.x + rect.width - Math.max(inset ? CHANGE_BADGE_INSET : rx + 4, rightInset) - halfW;
     const x = Math.max(minCenterX, maxCenterX);
     const top = inset ? rect.y + CHANGE_BADGE_INSET + halfH : rect.y;
     const y = Number.isFinite(minTop) ? Math.max(top, minTop + halfH) : top;
-    return { x: round1(x), y: round1(y) };
+    return { x: roundTenth(x), y: roundTenth(y) };
   };
   if (Array.isArray(avoid) && rect.height >= height * 2 + CHANGE_BADGE_INSET * 2) {
     const inside = place(true);

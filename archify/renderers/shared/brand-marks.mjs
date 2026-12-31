@@ -1,3 +1,4 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 import { createHash } from 'node:crypto';
 import net from 'node:net';
 import { BRAND_MARKS } from './generated-brand-marks.mjs';
@@ -405,6 +406,8 @@ function webpChunks(buffer, start, end) {
   return chunks;
 }
 
+const isBitstream = ({ type }) => type === 'VP8 ' || type === 'VP8L';
+
 function hasWebpImageData(buffer) {
   if (buffer.length < 12 || buffer.toString('latin1', 0, 4) !== 'RIFF'
     || buffer.toString('latin1', 8, 12) !== 'WEBP') return false;
@@ -412,7 +415,6 @@ function hasWebpImageData(buffer) {
   if (end < 12 || end > buffer.length) return false;
   const chunks = webpChunks(buffer, 12, end);
   if (!chunks) return false;
-  const isBitstream = ({ type }) => type === 'VP8 ' || type === 'VP8L';
   let imageFound = false;
   for (const chunk of chunks) {
     if (isBitstream(chunk)) {

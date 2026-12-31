@@ -1,3 +1,4 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 import { checkRenderOutputHtml } from '../../scripts/check-render-output.mjs';
 import { cloneDiagramWithBrandMarks } from './brand-marks.mjs';
 import { renderDiagramHtml } from './cli.mjs';
@@ -14,9 +15,10 @@ const PROBE_LIMIT = 4;
 const LABEL_ATTACHMENT_DISTANCE = 20;
 const MAX_AVAILABLE_IDS = 24;
 
-export function oneEditAway(left, right) {
-  if (left === right || Math.abs(left.length - right.length) > 1) return false;
-  if (left.length > right.length) [left, right] = [right, left];
+export function oneEditAway(first, second) {
+  if (first === second || Math.abs(first.length - second.length) > 1) return false;
+  const left = first.length > second.length ? second : first;
+  const right = first.length > second.length ? first : second;
   let prefix = 0;
   while (prefix < left.length && left[prefix] === right[prefix]) prefix++;
   if (left.length !== right.length) return left.slice(prefix) === right.slice(prefix + 1);

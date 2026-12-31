@@ -1,3 +1,4 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -54,7 +55,9 @@ function stripComments(css) {
 
 function findBlockEnd(css, openIndex) {
   let depth = 0;
+  /** @type {string | null} */
   let quote = null;
+  /** @invariant openIndex <= i */
   for (let i = openIndex; i < css.length; i += 1) {
     const ch = css[i];
     if (quote) {
@@ -75,6 +78,7 @@ function findBlockEnd(css, openIndex) {
 function splitDeclarations(body) {
   const declarations = [];
   let depth = 0;
+  /** @type {string | null} */
   let quote = null;
   let start = 0;
   const push = (end) => {
@@ -129,6 +133,7 @@ export function parseStylesheet(cssText, { media = null, rules = [] } = {}) {
 function splitTopLevel(text, separator) {
   const parts = [];
   let depth = 0;
+  /** @type {string | null} */
   let quote = null;
   let start = 0;
   for (let i = 0; i < text.length; i += 1) {
@@ -309,11 +314,13 @@ export function parseColor(input) {
   return null;
 }
 
+const colorByte = (n) => Math.max(0, Math.min(255, Math.round(n)));
+
 function formatColor([r, g, b, a]) {
-  const round = (n) => Math.max(0, Math.min(255, Math.round(n)));
-  if (a >= 0.9995) return `#${[r, g, b].map((n) => round(n).toString(16).padStart(2, '0')).join('')}`;
+  /** @param {number} n */
+  if (a >= 0.9995) return `#${[r, g, b].map((n) => colorByte(n).toString(16).padStart(2, '0')).join('')}`;
   const alpha = Math.round(a * 1000) / 1000;
-  return `rgba(${round(r)}, ${round(g)}, ${round(b)}, ${alpha})`;
+  return `rgba(${colorByte(r)}, ${colorByte(g)}, ${colorByte(b)}, ${alpha})`;
 }
 
 function mixColors(first, second, weightFirst) {

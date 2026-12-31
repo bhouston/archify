@@ -1,3 +1,4 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 // The end carrying the caption needs its full mask height. The opposite
 // end only needs enough room to distinguish adjacent ports.
 function reservePorts(node, ports, tight = false) {
@@ -12,6 +13,11 @@ function reservePorts(node, ports, tight = false) {
   }
 }
 
+function conflicts(side, track) {
+  return side.filter(peer => peer.lo < track.lo && track.lo < peer.hi && peer.hi < track.hi
+    || track.lo < peer.lo && peer.lo < track.hi && track.hi < peer.hi).length;
+}
+
 // A vertically ordered stack of equal-width cards can use both sides for
 // routes. Each edge gets a horizontal label station and two distinct ports.
 export function sideChannels(nodes, edges, measure) {
@@ -23,10 +29,6 @@ export function sideChannels(nodes, edges, measure) {
   const sides = [[], []];
   // Interleaved intervals must cross on the same face. Put the longest
   // intervals first, then nest shorter spans inside them.
-  function conflicts(side, track) {
-    return side.filter(peer => peer.lo < track.lo && track.lo < peer.hi && peer.hi < track.hi
-      || track.lo < peer.lo && peer.lo < track.hi && track.hi < peer.hi).length;
-  }
   tracks.sort((a, b) => (b.hi - b.lo) - (a.hi - a.lo));
   for (const track of tracks) {
     const cost = side => conflicts(side, track) * (tracks.length + 1) + side.length;

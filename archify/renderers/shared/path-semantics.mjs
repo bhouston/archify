@@ -1,3 +1,4 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -5,7 +6,7 @@ import path from 'node:path';
 const MAX_SYMLINK_DEPTH = 64;
 const RECENT_PROBE_NAME_LIMIT = 128;
 const recentProbeNames = new Set();
-const WINDOWS_SMB_SHARE_FORBIDDEN = /[\u0000-\u001F"\/\\[\]:|<>+=;,?*]/u;
+const WINDOWS_SMB_SHARE_FORBIDDEN = /[\u0000-\u001F"\/\\[\]:|<>+=;,?*]/;
 
 export function isWindowsIpcShare(share) {
   return /^(?:IPC\$|pipe|mailslot)$/iu.test(share);
@@ -16,7 +17,7 @@ export function isValidWindowsSmbShareName(share) {
     && share.length > 0
     && share.length <= 80
     && !WINDOWS_SMB_SHARE_FORBIDDEN.test(share)
-    && !/[ .]$/u.test(share);
+    && !/[ .]$/.test(share);
 }
 
 function result(status, code, details = {}) {
@@ -560,8 +561,8 @@ function semanticEnvelopesOverlap(leftName, rightName) {
 }
 
 function windowsDeviceName(name) {
-  const stem = name.split('.')[0].replace(/[ .]+$/u, '').toUpperCase();
-  return /^(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9¹²³]|LPT[1-9¹²³])$/u.test(stem);
+  const stem = name.split('.')[0].replace(/[ .]+$/, '').toUpperCase();
+  return /^(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9¹²³]|LPT[1-9¹²³])$/.test(stem);
 }
 
 function futureWindowsNameRisk(leftName, rightName) {

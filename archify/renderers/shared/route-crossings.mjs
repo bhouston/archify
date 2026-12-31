@@ -1,11 +1,12 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 import { segmentRectClearanceWithin } from './geometry.mjs';
 
 // Test visible path commands, including the quadratic arcs used for corner
 // rounding. A junction between commands is interior to the path.
 const EPSILON = 1e-9;
 const ROUND_OFF = 16 * Number.EPSILON;
-const subtract = ([x, y], [a, b]) => [x - a, y - b];
-const cross = ([x, y], [a, b]) => x * b - y * a;
+const subtract = (left, right) => [left[0] - right[0], left[1] - right[1]];
+const cross = (left, right) => left[0] * right[1] - left[1] * right[0];
 const interpolate = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 const inUnit = t => t >= -EPSILON && t <= 1 + EPSILON;
 const coincides = (a, b) => Math.abs(a[0] - b[0]) <= EPSILON && Math.abs(a[1] - b[1]) <= EPSILON;
@@ -126,6 +127,8 @@ function curveTerms({ start, control, end }) {
   return [first.map(value => 2 * value), subtract(last, first)];
 }
 
+const dot = (left, right) => left[0] * right[0] + left[1] * right[1];
+
 export function countRoundedRectCrossings({ segments, bounds }, { x, y, width, height, radius = 0 }) {
   const rect = [x, y, x + width, y + height];
   if (width <= 0 || height <= 0 || !overlaps(bounds, rect)) return 0;
@@ -167,7 +170,6 @@ export function countRoundedRectCrossings({ segments, bounds }, { x, y, width, h
         if (!overlaps(segment.box, quadrant)) continue;
         const [a, b, c] = [subtract(segment.start, [cx, cy]), linear, quadratic]
           .map(([dx, dy]) => [dx / rx, dy / ry]);
-        const dot = ([ax, ay], [bx, by]) => ax * bx + ay * by;
         addRoots([dot(a, a) - 1, 2 * dot(a, b), dot(b, b) + 2 * dot(a, c), 2 * dot(b, c), dot(c, c)]);
       }
       cuts.sort((a, b) => a - b);
@@ -324,6 +326,8 @@ function raysAt(segments, index, t) {
   return [branch(segment, t, -1), branch(segment, t, 1)];
 }
 
+const nearlyEqual = (a, b) => Math.abs(a - b) <= ROUND_OFF * Math.max(Math.abs(a), Math.abs(b));
+
 function alternating(left, right) {
   if (!left || !right) return false;
   // Put the angular cut in the largest gap so coincident tangents sort
@@ -334,12 +338,11 @@ function alternating(left, right) {
   const turn = 2 * Math.PI;
   const gaps = rays.map((ray, index) => rays[(index + 1) % 4].angle - ray.angle + (index === 3 ? turn : 0));
   const origin = rays[(gaps.indexOf(Math.max(...gaps)) + 1) % 4].angle;
-  const tolerance = (a, b) => Math.abs(a - b) <= ROUND_OFF * Math.max(Math.abs(a), Math.abs(b));
   const order = (a, b) => {
     const angle = ((a.angle - origin + turn) % turn) - ((b.angle - origin + turn) % turn);
     if (Math.abs(angle) > ROUND_OFF) return angle;
-    if (!tolerance(a.curvature, b.curvature)) return a.curvature - b.curvature;
-    return tolerance(a.slope, b.slope) ? 0 : a.slope - b.slope;
+    if (!nearlyEqual(a.curvature, b.curvature)) return a.curvature - b.curvature;
+    return nearlyEqual(a.slope, b.slope) ? 0 : a.slope - b.slope;
   };
   rays.sort(order);
   return rays.every((ray, index) => {

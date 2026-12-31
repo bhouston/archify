@@ -1,3 +1,4 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 export const DESKTOP_READABILITY_VIEWPORT = Object.freeze({ width: 1440, height: 900 });
 export const DESKTOP_READER_MIN_WIDTH = 960;
 export const DESKTOP_READER_HORIZONTAL_CHROME = 30;
@@ -17,7 +18,7 @@ export function maxWideReaderCanvasWidth(fontPx) {
 }
 
 export function projectedNodeTextPx(sourceFontPx, viewBoxWidth, diagramWidth = DESKTOP_READER_DIAGRAM_WIDTH) {
-  if (![sourceFontPx, viewBoxWidth, diagramWidth].every(Number.isFinite) || viewBoxWidth <= 0 || diagramWidth <= 0) {
+  if (!(Number.isFinite(sourceFontPx) && Number.isFinite(viewBoxWidth) && Number.isFinite(diagramWidth)) || viewBoxWidth <= 0 || diagramWidth <= 0) {
     return Number.NaN;
   }
   return sourceFontPx * Math.min(1, diagramWidth / viewBoxWidth);
@@ -28,7 +29,7 @@ export function minimumReadableSourceTextPx(
   diagramWidth = DESKTOP_READER_DIAGRAM_WIDTH,
   minimumProjectedPx = MIN_PROJECTED_NODE_TEXT_PX,
 ) {
-  if (![viewBoxWidth, diagramWidth, minimumProjectedPx].every(Number.isFinite)
+  if (!(Number.isFinite(viewBoxWidth) && Number.isFinite(diagramWidth) && Number.isFinite(minimumProjectedPx))
     || viewBoxWidth <= 0
     || diagramWidth <= 0
     || minimumProjectedPx <= 0) {
@@ -116,7 +117,7 @@ export function predictedFixedWidthOverflow({
   diagramHorizontalPx = DECLARED_WIDE_REFERENCE_DIAGRAM_HORIZONTAL_PX,
   chrome = DESKTOP_FIXED_VERTICAL_CHROME_PX,
 } = {}) {
-  if (![viewBoxWidth, viewBoxHeight].every(Number.isFinite) || viewBoxWidth <= 0 || viewBoxHeight <= 0) return null;
+  if (!(Number.isFinite(viewBoxWidth) && Number.isFinite(viewBoxHeight)) || viewBoxWidth <= 0 || viewBoxHeight <= 0) return null;
   const ratio = viewBoxWidth / viewBoxHeight;
   if (readerFit === 'intrinsic-height' || readerFit === 'width-first'
       || (readerFit === 'authored-height' && diagramType === 'architecture')

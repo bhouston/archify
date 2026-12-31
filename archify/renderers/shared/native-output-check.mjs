@@ -1,3 +1,4 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 import { createHash } from 'node:crypto';
 import { decodeHtmlAttr, decodeHtmlText, scanDomDiagramMarkup } from '../../shared/diagram-markup.mjs';
 import { analyzeSvgPath, isDiagonalSegment } from './svg-path-analysis.mjs';
@@ -1214,13 +1215,14 @@ function collectUntransformedNodeRects(fragment) {
   return [...nodes.values()].filter(Boolean);
 }
 
+const nodeCenter = ({ box }) => [box[0] + box[2] / 2, box[1] + box[3] / 2];
+
 function directCorridorBlockers(relation, nodes) {
   const from = nodes.find((node) => node.id === relation.from);
   const to = nodes.find((node) => node.id === relation.to);
   if (!from || !to || from === to) return [];
-  const center = ({ box: [x, y, w, h] }) => [x + w / 2, y + h / 2];
-  const a = center(from);
-  const b = center(to);
+  const a = nodeCenter(from);
+  const b = nodeCenter(to);
   const horizontal = Math.abs(a[1] - b[1]) < 0.01;
   const vertical = Math.abs(a[0] - b[0]) < 0.01;
   if (horizontal === vertical) return [];
@@ -1880,7 +1882,7 @@ function numberAttr(attrs, name) {
 }
 
 function isPoint(point) {
-  return Array.isArray(point) && point.length === 2 && point.every(Number.isFinite);
+  return Array.isArray(point) && point.length === 2 && point.every((value) => Number.isFinite(value));
 }
 
 function stripTags(value) {
