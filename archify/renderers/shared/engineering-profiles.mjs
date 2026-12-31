@@ -6,6 +6,12 @@ const DEPLOYMENT_PROFILE = 'deployment-ownership';
 const DEPLOYMENT_BOUNDARY_KINDS = new Set(['region', 'security-group']);
 const PRIVATE_STATE_TYPES = new Set(['database']);
 
+/**
+ * @param {string} text
+ * @returns {{ readonly kind: string, readonly codeUnit: string, readonly offset: int } | null}
+ * @ensures empty: implies(text === '', result === null)
+ * @ensures inside: implies(result !== null, 0 <= result.offset && result.offset < text.length)
+ */
 export function findMalformedScalar(text) {
   for (let index = 0; index < text.length; index += 1) {
     const code = text.charCodeAt(index);

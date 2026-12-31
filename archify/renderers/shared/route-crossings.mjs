@@ -5,10 +5,47 @@ import { segmentRectClearanceWithin } from './geometry.mjs';
 // rounding. A junction between commands is interior to the path.
 const EPSILON = 1e-9;
 const ROUND_OFF = 16 * Number.EPSILON;
+/**
+ * @param {readonly [number, number]} left
+ * @param {readonly [number, number]} right
+ * @returns {[number, number]}
+ * @ensures Object.is(result[0], left[0] - right[0]) && Object.is(result[1], left[1] - right[1])
+ */
 const subtract = (left, right) => [left[0] - right[0], left[1] - right[1]];
+/**
+ * @param {readonly [number, number]} left
+ * @param {readonly [number, number]} right
+ * @returns {number}
+ * @requires Math.abs(left[0]) <= 1e6 && Math.abs(left[1]) <= 1e6 && Math.abs(right[0]) <= 1e6 && Math.abs(right[1]) <= 1e6
+ * @ensures zero: implies(right[0] === 0 && right[1] === 0, result === 0)
+ * @ensures level: implies(left[1] === 0 && right[1] === 0, result === 0)
+ */
 const cross = (left, right) => left[0] * right[1] - left[1] * right[0];
+/**
+ * @param {readonly [number, number]} a
+ * @param {readonly [number, number]} b
+ * @param {number} t
+ * @returns {readonly [number, number]}
+ * @requires Math.abs(a[0]) <= 1e6 && Math.abs(a[1]) <= 1e6 && Math.abs(b[0]) <= 1e6 && Math.abs(b[1]) <= 1e6
+ * @ensures start: implies(t === 0, result[0] === a[0] && result[1] === a[1])
+ * @ensures still: implies(0 <= t && t <= 1 && a[0] === b[0], result[0] === a[0])
+ */
 const interpolate = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+/**
+ * @param {number} t
+ * @returns {boolean}
+ * @ensures inside: implies(0 <= t && t <= 1, result)
+ * @ensures outside: implies(t < -0.000001 || t > 1.000001 || Number.isNaN(t), !result)
+ */
 const inUnit = t => t >= -EPSILON && t <= 1 + EPSILON;
+/**
+ * @param {readonly [number, number]} a
+ * @param {readonly [number, number]} b
+ * @returns {boolean}
+ * @ensures same: implies(Number.isFinite(a[0]) && Number.isFinite(a[1]) && a[0] === b[0] && a[1] === b[1], result)
+ * @ensures unknown: implies(Number.isNaN(a[0]) || Number.isNaN(b[1]), !result)
+ * @ensures apart: implies(a[0] === 0 && b[0] >= 1, !result)
+ */
 const coincides = (a, b) => Math.abs(a[0] - b[0]) <= EPSILON && Math.abs(a[1] - b[1]) <= EPSILON;
 
 function box({ start, control, end }) {
@@ -127,6 +164,14 @@ function curveTerms({ start, control, end }) {
   return [first.map(value => 2 * value), subtract(last, first)];
 }
 
+/**
+ * @param {readonly [number, number]} left
+ * @param {readonly [number, number]} right
+ * @returns {number}
+ * @requires Math.abs(left[0]) <= 1e6 && Math.abs(left[1]) <= 1e6 && Math.abs(right[0]) <= 1e6 && Math.abs(right[1]) <= 1e6
+ * @ensures zero: implies(left[0] === 0 && left[1] === 0, result === 0)
+ * @ensures across: implies(left[0] === 0 && right[1] === 0, result === 0)
+ */
 const dot = (left, right) => left[0] * right[0] + left[1] * right[1];
 
 export function countRoundedRectCrossings({ segments, bounds }, { x, y, width, height, radius = 0 }) {
@@ -326,6 +371,14 @@ function raysAt(segments, index, t) {
   return [branch(segment, t, -1), branch(segment, t, 1)];
 }
 
+/**
+ * @param {number} a
+ * @param {number} b
+ * @returns {boolean}
+ * @ensures same: implies(Number.isFinite(a) && a === b, result)
+ * @ensures signs: implies(0 < a && a <= 1e9 && -1e9 <= b && b < 0, !result)
+ * @ensures unknown: implies(Number.isNaN(a) || Number.isNaN(b), !result)
+ */
 const nearlyEqual = (a, b) => Math.abs(a - b) <= ROUND_OFF * Math.max(Math.abs(a), Math.abs(b));
 
 function alternating(left, right) {

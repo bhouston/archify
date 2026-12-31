@@ -27,6 +27,15 @@ export function isFinitePoint(...coords) {
 // tolerance the route and layout geometry in this file already compares with.
 export const NUMERIC_CLEARANCE_PX = 0.0001;
 
+/**
+ * @param {{ readonly x: number, readonly y: number, readonly width: number, readonly height: number }} a
+ * @param {{ readonly x: number, readonly y: number, readonly width: number, readonly height: number }} b
+ * @param {number} [gap]
+ * @returns {boolean}
+ * @requires Number.isFinite(gap)
+ * @ensures unknown: implies(!Number.isFinite(a.x) || !Number.isFinite(b.x) || !Number.isFinite(a.width) || !Number.isFinite(b.width), !result)
+ * @ensures apart: implies(a.x + a.width + gap <= b.x || a.y + a.height + gap <= b.y, !result)
+ */
 export function rectsOverlap(a, b, gap = 0) {
   // Non-finite geometry means "unknown", not "overlapping". Every comparison
   // below is false for NaN, so without this guard the negation reports a
@@ -168,6 +177,11 @@ export function segmentRectIntersectionLength(segment, rect) {
 const ROUTE_INDEX_CELL_SIZE = 128;
 const ROUTE_INDEX_MAX_CELLS_PER_ROUTE = 256;
 
+/**
+ * @param {{ readonly points: readonly (readonly [number, number])[] }} route
+ * @returns {{ readonly x1: number, readonly y1: number, readonly x2: number, readonly y2: number }}
+ * @ensures none: implies(route.points.length === 0, result.x1 === Infinity && result.y1 === Infinity && result.x2 === -Infinity && result.y2 === -Infinity)
+ */
 function routeBounds(route) {
   let x1 = Infinity;
   let y1 = Infinity;
@@ -313,6 +327,13 @@ export function minimumLabelRouteClearance(measurements) {
   return Math.round(minimum * 10) / 10;
 }
 
+/**
+ * @param {{ readonly key?: string, readonly id?: string, readonly from?: string, readonly to?: string }} relation
+ * @param {int} relationIndex
+ * @returns {string}
+ * @ensures key: implies(relation.key !== undefined, result === `key:${relation.key}`)
+ * @ensures anonymous: implies(relation.key === undefined && (relation.id === undefined || relation.id === ''), result === `index:${relationIndex}`)
+ */
 function relationshipIdentity(relation, relationIndex) {
   if (relation?.key !== undefined) return `key:${relation.key}`;
   if (relation?.id) return `id:${relation.from || ''}\u0000${relation.to || ''}\u0000${relation.id}`;
@@ -646,6 +667,13 @@ function pointLiesOnSegment(point, start, end) {
     && point[1] <= Math.max(start[1], end[1]) + epsilon;
 }
 
+/**
+ * @param {readonly [number, number]} a
+ * @param {readonly [number, number]} b
+ * @returns {boolean}
+ * @requires Math.abs(a[0]) <= 1e6 && Math.abs(a[1]) <= 1e6 && Math.abs(b[0]) <= 1e6 && Math.abs(b[1]) <= 1e6
+ * @ensures same: implies(a[0] === b[0] && a[1] === b[1], result)
+ */
 const nearPoint = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) <= 0.0001;
 
 // A bend meeting another route's interior can look like a branch even when
@@ -852,10 +880,30 @@ export function collectAmbiguousCorridors({
   return hits;
 }
 
+/**
+ * @param {{ readonly variant?: string }} edge
+ * @returns {string}
+ * @ensures result === (edge.variant === undefined || edge.variant === '' ? 'default' : edge.variant)
+ */
 const trunkVariant = (edge) => edge.variant || 'default';
 
+/**
+ * @param {{ readonly variant?: string, readonly width?: number }} edge
+ * @returns {number}
+ * @ensures own: implies(edge.width !== undefined && edge.width > 0, result === edge.width)
+ * @ensures emphasis: implies(edge.width === undefined && edge.variant === 'emphasis', result === 1.8)
+ * @ensures plain: implies(edge.width === undefined && edge.variant !== 'emphasis', result === 1.4)
+ */
 const trunkWidth = (edge) => edge.width || (trunkVariant(edge) === 'emphasis' ? 1.8 : 1.4);
 
+/**
+ * @param {readonly [number, number]} p
+ * @param {readonly [number, number]} q
+ * @returns {boolean}
+ * @requires Math.abs(p[0]) <= 1e6 && Math.abs(p[1]) <= 1e6 && Math.abs(q[0]) <= 1e6 && Math.abs(q[1]) <= 1e6
+ * @ensures same: implies(Number.isFinite(p[0]) && Number.isFinite(p[1]) && p[0] === q[0] && p[1] === q[1], result)
+ * @ensures apart: implies(p[0] >= q[0] + 1 || p[1] >= q[1] + 1, !result)
+ */
 const samePoint = (p, q) => Math.abs(p[0] - q[0]) < 0.0001 && Math.abs(p[1] - q[1]) < 0.0001;
 
 function shortWorkflowTrunk(left, right, leftSegment, rightSegment, length) {
@@ -1258,6 +1306,16 @@ export function cleanLabelRouteClearanceProblems({
 // How far [start, start + size) leaves [0, extent), per end of one axis. This
 // is the single definition of "inside the canvas" that both the containment
 // rule and the repair hints measure against; an unknown extent bounds nothing.
+/**
+ * @param {number} start
+ * @param {number} size
+ * @param {number} extent
+ * @param {number} [origin]
+ * @returns {{ readonly start: number, readonly end: number }}
+ * @ensures open: implies(!Number.isFinite(extent), result.start === 0 && result.end === 0)
+ * @ensures inside: implies(Number.isFinite(extent) && Number.isFinite(origin) && Number.isFinite(start) && start >= origin, result.start <= 0)
+ * @ensures before: implies(Number.isFinite(extent) && Number.isFinite(origin) && Number.isFinite(start) && start < origin, result.start > 0)
+ */
 function axisCanvasOverflow(start, size, extent, origin = 0) {
   if (!Number.isFinite(extent)) return { start: 0, end: 0 };
   return { start: origin - start, end: start + size - (origin + extent) };
@@ -1375,6 +1433,15 @@ function collectEligibleRoutedRelations({ relations, endpointIds, pathFor }) {
   }).filter(Boolean);
 }
 
+/**
+ * @param {int} index
+ * @param {int} segmentCount
+ * @returns {string}
+ * @requires 0 <= index && index < segmentCount
+ * @ensures source: (result === 'source-stub') === (index === 0)
+ * @ensures target: (result === 'target-stub') === (index > 0 && index === segmentCount - 1)
+ * @ensures inner: (result === 'interior') === (index > 0 && index < segmentCount - 1)
+ */
 function segmentPosition(index, segmentCount) {
   if (index === 0) return 'source-stub';
   if (index === segmentCount - 1) return 'target-stub';
@@ -1471,6 +1538,15 @@ export function normalizeRoutePoints(points) {
   return normalized;
 }
 
+/**
+ * @param {readonly [number, number]} point
+ * @param {{ readonly x: number, readonly y: number, readonly width: number, readonly height: number }} rect
+ * @returns {number}
+ * @requires Number.isFinite(point[0]) && Number.isFinite(point[1]) && Number.isFinite(rect.x) && Number.isFinite(rect.y) && Number.isFinite(rect.width) && Number.isFinite(rect.height)
+ * @requires rect.width >= 0 && rect.height >= 0
+ * @ensures nonnegative: result >= 0
+ * @ensures inside: implies(rect.x <= point[0] && point[0] <= rect.x + rect.width && rect.y <= point[1] && point[1] <= rect.y + rect.height, result === 0)
+ */
 function pointRectDistance(point, rect) {
   const dx = Math.max(rect.x - point[0], 0, point[0] - (rect.x + rect.width));
   const dy = Math.max(rect.y - point[1], 0, point[1] - (rect.y + rect.height));
@@ -1585,8 +1661,27 @@ function collinearAxisOverlap(a, b, c, d) {
   };
 }
 
+/**
+ * @param {number} left
+ * @param {number} right
+ * @returns {boolean}
+ * @ensures signs: implies(result, (left > 0 && right < 0) || (left < 0 && right > 0))
+ * @ensures touching: implies(Math.abs(left) <= 0.0001 || Math.abs(right) <= 0.0001, !result)
+ * @ensures clear: implies(left > 0.0001 && right < -0.0001, result)
+ * @ensures clearOtherWay: implies(left < -0.0001 && right > 0.0001, result)
+ */
 const oppositeSides = (left, right) => (left > 0.0001 && right < -0.0001) || (left < -0.0001 && right > 0.0001);
 
+/**
+ * @param {readonly [number, number]} a
+ * @param {readonly [number, number]} b
+ * @param {readonly [number, number]} c
+ * @param {readonly [number, number]} d
+ * @returns {[number, number] | null}
+ * @requires Math.abs(a[0]) <= 1e6 && Math.abs(a[1]) <= 1e6 && Math.abs(b[0]) <= 1e6 && Math.abs(b[1]) <= 1e6 && Math.abs(c[0]) <= 1e6 && Math.abs(c[1]) <= 1e6 && Math.abs(d[0]) <= 1e6 && Math.abs(d[1]) <= 1e6
+ * @ensures level: implies(a[1] === b[1] && c[1] === d[1] && a[1] === c[1], result === null)
+ * @ensures point: implies(a[0] === b[0] && a[1] === b[1], result === null)
+ */
 export function properSegmentIntersection(a, b, c, d) {
   const abC = crossProduct(a, b, c);
   const abD = crossProduct(a, b, d);
@@ -1605,14 +1700,46 @@ export function properSegmentIntersection(a, b, c, d) {
   ];
 }
 
+/**
+ * @param {readonly [number, number]} a
+ * @param {readonly [number, number]} b
+ * @param {readonly [number, number]} c
+ * @returns {number}
+ * @requires Math.abs(a[0]) <= 1e9 && Math.abs(a[1]) <= 1e9 && Math.abs(b[0]) <= 1e9 && Math.abs(b[1]) <= 1e9 && Math.abs(c[0]) <= 1e9 && Math.abs(c[1]) <= 1e9
+ * @ensures degenerate: implies(a[0] === b[0] && a[1] === b[1], result === 0)
+ * @ensures vertical: implies(a[0] === b[0] && b[0] === c[0], result === 0)
+ * @ensures horizontal: implies(a[1] === b[1] && b[1] === c[1], result === 0)
+ */
 function crossProduct(a, b, c) {
   return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
 }
 
+/**
+ * @param {readonly [number, number]} point
+ * @param {number} x1
+ * @param {number} y1
+ * @param {number} x2
+ * @param {number} y2
+ * @returns {boolean}
+ * @ensures result === (point[0] >= x1 && point[0] <= x2 && point[1] >= y1 && point[1] <= y2)
+ */
 function pointInBox(point, x1, y1, x2, y2) {
   return point[0] >= x1 && point[0] <= x2 && point[1] >= y1 && point[1] <= y2;
 }
 
+/**
+ * @param {number} ax
+ * @param {number} ay
+ * @param {number} bx
+ * @param {number} by
+ * @param {number} cx
+ * @param {number} cy
+ * @param {number} dx
+ * @param {number} dy
+ * @returns {boolean}
+ * @requires Math.abs(ax) <= 1e6 && Math.abs(ay) <= 1e6 && Math.abs(bx) <= 1e6 && Math.abs(by) <= 1e6 && Math.abs(cx) <= 1e6 && Math.abs(cy) <= 1e6 && Math.abs(dx) <= 1e6 && Math.abs(dy) <= 1e6
+ * @ensures point: implies(ax === bx && ay === by && ax === cx && ay === cy && ax === dx && ay === dy, result)
+ */
 function segmentsIntersectXY(ax, ay, bx, by, cx, cy, dx, dy) {
   const o1 = orientationXY(ax, ay, bx, by, cx, cy);
   const o2 = orientationXY(ax, ay, bx, by, dx, dy);
@@ -1627,12 +1754,32 @@ function segmentsIntersectXY(ax, ay, bx, by, cx, cy, dx, dy) {
   return o1 !== o2 && o3 !== o4;
 }
 
+/**
+ * @param {number} ax
+ * @param {number} ay
+ * @param {number} bx
+ * @param {number} by
+ * @param {number} cx
+ * @param {number} cy
+ * @returns {0 | 1 | 2}
+ * @ensures degenerate: implies(ax === bx && ay === by && Math.abs(ax) <= 1e6 && Math.abs(ay) <= 1e6 && Math.abs(cx) <= 1e6 && Math.abs(cy) <= 1e6, result === 0)
+ */
 function orientationXY(ax, ay, bx, by, cx, cy) {
   const value = (by - ay) * (cx - bx) - (bx - ax) * (cy - by);
   if (Math.abs(value) < 0.0001) return 0;
   return value > 0 ? 1 : 2;
 }
 
+/**
+ * @param {number} ax
+ * @param {number} ay
+ * @param {number} bx
+ * @param {number} by
+ * @param {number} cx
+ * @param {number} cy
+ * @returns {boolean}
+ * @ensures between: implies(ax <= bx && bx <= cx && ay <= by && by <= cy && Math.abs(ax) <= 1e6 && Math.abs(ay) <= 1e6 && Math.abs(cx) <= 1e6 && Math.abs(cy) <= 1e6, result)
+ */
 function onSegmentXY(ax, ay, bx, by, cx, cy) {
   return (
     bx <= Math.max(ax, cx) &&
@@ -1642,6 +1789,15 @@ function onSegmentXY(ax, ay, bx, by, cx, cy) {
   );
 }
 
+/**
+ * @param {{ readonly x: number, readonly y: number, readonly width: number, readonly height: number, readonly cx: number, readonly cy: number }} rect
+ * @param {string} side
+ * @returns {[number, number]}
+ * @ensures left: implies(side === 'left', Object.is(result[0], rect.x) && Object.is(result[1], rect.cy))
+ * @ensures top: implies(side === 'top', Object.is(result[0], rect.cx) && Object.is(result[1], rect.y))
+ * @ensures bottom: implies(side === 'bottom', Object.is(result[0], rect.cx) && Object.is(result[1], rect.y + rect.height))
+ * @ensures right: implies(side !== 'left' && side !== 'top' && side !== 'bottom', Object.is(result[0], rect.x + rect.width) && Object.is(result[1], rect.cy))
+ */
 export function anchor(rect, side) {
   switch (side) {
     case 'left': return [rect.x, rect.cy];
@@ -1653,6 +1809,16 @@ export function anchor(rect, side) {
   }
 }
 
+/**
+ * @param {{ readonly x: number, readonly y: number, readonly width: number, readonly height: number }} rect
+ * @param {string} side
+ * @param {readonly [number, number]} point
+ * @returns {boolean}
+ * @requires rect.height >= 0 && rect.width >= 0
+ * @ensures sides: implies(side !== 'left' && side !== 'right' && side !== 'top' && side !== 'bottom', !result)
+ * @ensures vertical: implies(result && (side === 'left' || side === 'right'), rect.y <= point[1] && point[1] <= rect.y + rect.height)
+ * @ensures horizontal: implies(result && (side === 'top' || side === 'bottom'), rect.x <= point[0] && point[0] <= rect.x + rect.width)
+ */
 export function portHasCornerClearance(rect, side, point) {
   if (side === 'left' || side === 'right') {
     const inset = Math.min(16, rect.height / 2);
@@ -1912,6 +2078,17 @@ export function automaticPortSpread(relations, boxes, { gutter = 16, maxSpacing 
 // deltas so the inferred side matches the axis the route actually uses. Equal
 // deltas select horizontal sides; dx === 0 preserves the previous vertical
 // result, while a vertical-dominant nonzero dx selects vertical sides.
+/**
+ * @param {{ readonly cx: number, readonly cy: number }} from
+ * @param {{ readonly cx: number, readonly cy: number }} to
+ * @returns {string}
+ * @requires Number.isFinite(from.cx) && Number.isFinite(from.cy) && Number.isFinite(to.cx) && Number.isFinite(to.cy)
+ * @ensures right: implies(result === 'right', to.cx > from.cx)
+ * @ensures left: implies(result === 'left', to.cx < from.cx)
+ * @ensures bottom: implies(result === 'bottom', to.cy > from.cy)
+ * @ensures top: implies(result === 'top', to.cy <= from.cy)
+ * @ensures equalDeltas: implies(to.cx !== from.cx && Math.abs(to.cx - from.cx) >= Math.abs(to.cy - from.cy), result === 'left' || result === 'right')
+ */
 export function defaultFromSide(from, to) {
   const dx = to.cx - from.cx;
   const dy = to.cy - from.cy;
@@ -1919,6 +2096,17 @@ export function defaultFromSide(from, to) {
   return dy > 0 ? 'bottom' : 'top';
 }
 
+/**
+ * @param {{ readonly cx: number, readonly cy: number }} from
+ * @param {{ readonly cx: number, readonly cy: number }} to
+ * @returns {string}
+ * @requires Number.isFinite(from.cx) && Number.isFinite(from.cy) && Number.isFinite(to.cx) && Number.isFinite(to.cy)
+ * @ensures left: implies(result === 'left', to.cx > from.cx)
+ * @ensures right: implies(result === 'right', to.cx < from.cx)
+ * @ensures top: implies(result === 'top', to.cy > from.cy)
+ * @ensures bottom: implies(result === 'bottom', to.cy <= from.cy)
+ * @ensures equalDeltas: implies(to.cx !== from.cx && Math.abs(to.cx - from.cx) >= Math.abs(to.cy - from.cy), result === 'left' || result === 'right')
+ */
 export function defaultToSide(from, to) {
   const dx = to.cx - from.cx;
   const dy = to.cy - from.cy;
@@ -1929,6 +2117,16 @@ export function defaultToSide(from, to) {
 // Non-architecture renderers retain their established horizontal-first
 // endpoint contract. Architecture opts into dominant-axis inference above so
 // a vertical hub-and-spoke route can use perpendicular automatic ports.
+/**
+ * @param {{ readonly cx: number, readonly cy: number }} from
+ * @param {{ readonly cx: number, readonly cy: number }} to
+ * @returns {string}
+ * @ensures left: (result === 'left') === (to.cx < from.cx)
+ * @ensures right: (result === 'right') === (to.cx > from.cx)
+ * @ensures bottom: implies(result === 'bottom', to.cy > from.cy)
+ * @ensures top: implies(result === 'top' && !Number.isNaN(to.cy) && !Number.isNaN(from.cy), to.cy <= from.cy)
+ * @ensures side: result === 'left' || result === 'right' || result === 'top' || result === 'bottom'
+ */
 export function legacyDefaultFromSide(from, to) {
   if (to.cx < from.cx) return 'left';
   if (to.cx > from.cx) return 'right';
@@ -1936,6 +2134,16 @@ export function legacyDefaultFromSide(from, to) {
   return 'top';
 }
 
+/**
+ * @param {{ readonly cx: number, readonly cy: number }} from
+ * @param {{ readonly cx: number, readonly cy: number }} to
+ * @returns {string}
+ * @ensures right: (result === 'right') === (to.cx < from.cx)
+ * @ensures left: (result === 'left') === (to.cx > from.cx)
+ * @ensures top: implies(result === 'top', to.cy > from.cy)
+ * @ensures bottom: implies(result === 'bottom' && !Number.isNaN(to.cy) && !Number.isNaN(from.cy), to.cy <= from.cy)
+ * @ensures side: result === 'left' || result === 'right' || result === 'top' || result === 'bottom'
+ */
 export function legacyDefaultToSide(from, to) {
   if (to.cx < from.cx) return 'right';
   if (to.cx > from.cx) return 'left';
@@ -1943,14 +2151,31 @@ export function legacyDefaultToSide(from, to) {
   return 'bottom';
 }
 
+/**
+ * @param {string | null | undefined} side
+ * @param {string} fallback
+ * @returns {string}
+ * @ensures authored: implies(side != null && side !== '' && side !== 'auto', result === side)
+ * @ensures automatic: implies(side == null || side === '' || side === 'auto', result === fallback)
+ */
 export function chosenSide(side, fallback) {
   return side && side !== 'auto' ? side : fallback;
 }
 
+/**
+ * @param {readonly (readonly [number, number])[]} points
+ * @returns {readonly { readonly start: readonly [number, number], readonly end: readonly [number, number] }[]}
+ * @ensures result.length === Math.max(0, points.length - 1)
+ */
 export function polylineSegments(points) {
   return points.slice(1).map((end, index) => ({ start: points[index], end }));
 }
 
+/**
+ * @param {readonly (readonly [int, int])[]} points
+ * @returns {string}
+ * @ensures none: implies(points.length === 0, result === '')
+ */
 export function polylinePath(points) {
   return points.map(([x, y], index) => `${index === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ');
 }
@@ -2032,6 +2257,16 @@ export function labelPlacementControls(edge, points) {
 }
 
 // Resolve the label anchor from an absolute point or a route-relative placement.
+/**
+ * @param {{ readonly labelAt?: readonly [number, number], readonly labelDx?: number, readonly labelDy?: number, readonly labelSegment?: int }} item
+ * @param {readonly (readonly [number, number])[]} points
+ * @returns {readonly [number, number]}
+ * @requires points.length >= 2
+ * @requires points.every((p) => Math.abs(p[0]) <= 1e6 && Math.abs(p[1]) <= 1e6)
+ * @ensures authored: implies(item.labelAt !== undefined, Object.is(result[0], item.labelAt[0]) && Object.is(result[1], item.labelAt[1]))
+ * @ensures middle: implies(item.labelAt === undefined && item.labelDx === undefined && points.length === 2, result[0] === (points[0][0] + points[1][0]) / 2)
+ * @ensures level: implies(item.labelAt === undefined && item.labelDy === undefined && points.length === 2 && points[0][1] === points[1][1], result[1] === points[0][1] - 10)
+ */
 export function labelPoint(item, points) {
   if (item.labelAt) return item.labelAt;
   if (points.length === 2) {
@@ -2056,6 +2291,13 @@ export const NODE_TONE_KIND = Object.freeze({
   slate: 'external',
 });
 
+/**
+ * @param {{ readonly tone?: 'cyan' | 'emerald' | 'violet' | 'amber' | 'rose' | 'orange' | 'slate', readonly type?: string } | null} node
+ * @returns {string | undefined}
+ * @ensures none: implies(node === null, result === undefined)
+ * @ensures plain: implies(node !== null && node.tone === undefined, result === node.type)
+ * @ensures rose: implies(node !== null && node.tone === 'rose', result === 'security')
+ */
 export function nodeVisualKind(node) {
   return (node?.tone && NODE_TONE_KIND[node.tone]) || node?.type;
 }
@@ -2088,6 +2330,14 @@ export const arrowClassMap = {
 };
 
 // Structural phase/group accents retain their existing semantic colors.
+/**
+ * @param {string | undefined} variant
+ * @returns {string}
+ * @ensures muted: (result === 't-muted') === (variant !== 'security' && variant !== 'emphasis' && variant !== 'dashed')
+ * @ensures security: (result === 't-security') === (variant === 'security')
+ * @ensures emphasis: (result === 't-backend') === (variant === 'emphasis')
+ * @ensures dashed: (result === 't-messagebus') === (variant === 'dashed')
+ */
 export function variantAccent(variant) {
   return variant === 'security' ? 't-security'
     : variant === 'emphasis' ? 't-backend'
@@ -2097,6 +2347,14 @@ export function variantAccent(variant) {
 // Relationship labels use the same theme token as their path. Keep this map
 // edge-specific: node-kind text colors only coincide with some path colors in
 // the classic preset and must not define the relationship's visual meaning.
+/**
+ * @param {string | undefined} variant
+ * @returns {string}
+ * @ensures standard: (result === 't-edge-default') === (variant !== 'security' && variant !== 'emphasis' && variant !== 'dashed')
+ * @ensures security: (result === 't-edge-security') === (variant === 'security')
+ * @ensures emphasis: (result === 't-edge-emphasis') === (variant === 'emphasis')
+ * @ensures dashed: (result === 't-edge-dashed') === (variant === 'dashed')
+ */
 export function edgeLabelAccent(variant) {
   return variant === 'security'
     ? 't-edge-security'
@@ -2111,12 +2369,27 @@ export function formatRect(r) {
   return `[${Math.round(r.x)}, ${Math.round(r.y)}, ${Math.round(r.width)}, ${Math.round(r.height)}]`;
 }
 
+/**
+ * @param {int} n
+ * @returns {string}
+ * @ensures result === String(n)
+ */
 function formatValue(n) {
   return String(Math.round(n));
 }
 
 // A label anchor is the text origin, so keeping a suggestion on the canvas
 // means moving the whole rect: offset is `rect - anchor` on that axis.
+/**
+ * @param {number} anchorValue
+ * @param {number} offset
+ * @param {number} size
+ * @param {number} extent
+ * @returns {boolean}
+ * @requires Math.abs(anchorValue) <= 1e9 && Math.abs(offset) <= 1e9 && Math.abs(size) <= 1e9
+ * @ensures left: implies(result && Number.isFinite(extent), anchorValue + offset >= 0)
+ * @ensures open: implies(!Number.isFinite(extent), result)
+ */
 function anchorFitsCanvas(anchorValue, offset, size, extent) {
   const overflow = axisCanvasOverflow(anchorValue + offset, size, extent);
   return overflow.start <= 0 && overflow.end <= 0;
@@ -2126,6 +2399,16 @@ function anchorFitsCanvas(anchorValue, offset, size, extent) {
 // inward with ceil/floor first: every integer between them keeps the whole rect
 // on the canvas, which a bound like 616.7 would not. Returns null when the rect
 // is wider than the canvas and no anchor can contain it.
+/**
+ * @param {number} anchorValue
+ * @param {number} offset
+ * @param {number} size
+ * @param {number} extent
+ * @returns {number | null}
+ * @requires Math.abs(anchorValue) <= 1e6 && Math.abs(offset) <= 1e6 && Math.abs(size) <= 1e6
+ * @ensures left: implies(result !== null && Number.isFinite(extent), result >= Math.ceil(-offset))
+ * @ensures right: implies(result !== null && Number.isFinite(extent), result <= Math.floor(extent - size - offset))
+ */
 function clampAnchorToCanvas(anchorValue, offset, size, extent) {
   const rounded = Math.round(anchorValue);
   if (!Number.isFinite(extent)) return rounded;

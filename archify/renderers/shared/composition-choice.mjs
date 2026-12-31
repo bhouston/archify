@@ -1,5 +1,13 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 import { layoutReportFromSvg } from './layout-report.mjs';
 
+/**
+ * @param {number} n
+ * @returns {number}
+ * @requires Math.abs(n) <= 1000000000
+ * @ensures sign: implies(n >= 0, result >= 0) && implies(n <= 0, result <= 0)
+ * @ensures nothing: implies(n === 0, result === 0)
+ */
 const round = n => Math.round(n * 100) / 100;
 
 // Measure the final routed drawing, not the initial placement. Length is

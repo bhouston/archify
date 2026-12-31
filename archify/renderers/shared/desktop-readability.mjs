@@ -10,6 +10,13 @@ export const DECLARED_WIDE_READER_MAX_WIDTH = 1920;
 export const DECLARED_WIDE_REFERENCE_BODY_HORIZONTAL_PX = 64;
 export const DECLARED_WIDE_REFERENCE_DIAGRAM_HORIZONTAL_PX = 30;
 
+/**
+ * @param {number} fontPx
+ * @returns {number}
+ * @requires 0 < fontPx && fontPx <= 1000
+ * @ensures whole: Number.isInteger(result)
+ * @ensures enough: result >= 0
+ */
 export function maxWideReaderCanvasWidth(fontPx) {
   const maxWideDiagramW = Math.min(DECLARED_WIDE_READER_MAX_WIDTH,
     DESKTOP_READABILITY_VIEWPORT.width - DECLARED_WIDE_REFERENCE_BODY_HORIZONTAL_PX)
@@ -17,6 +24,15 @@ export function maxWideReaderCanvasWidth(fontPx) {
   return Math.floor(maxWideDiagramW * fontPx / MIN_PROJECTED_NODE_TEXT_PX);
 }
 
+/**
+ * @param {number} sourceFontPx
+ * @param {number} viewBoxWidth
+ * @param {number} [diagramWidth]
+ * @returns {number}
+ * @ensures invalid: implies(!(viewBoxWidth > 0) || !(diagramWidth > 0) || !Number.isFinite(sourceFontPx), Number.isNaN(result))
+ * @ensures neverLarger: implies(sourceFontPx >= 0, !(result > sourceFontPx))
+ * @ensures unscaled: implies(Number.isFinite(sourceFontPx) && viewBoxWidth > 0 && viewBoxWidth <= diagramWidth && Number.isFinite(diagramWidth), result === sourceFontPx)
+ */
 export function projectedNodeTextPx(sourceFontPx, viewBoxWidth, diagramWidth = DESKTOP_READER_DIAGRAM_WIDTH) {
   if (!(Number.isFinite(sourceFontPx) && Number.isFinite(viewBoxWidth) && Number.isFinite(diagramWidth)) || viewBoxWidth <= 0 || diagramWidth <= 0) {
     return Number.NaN;
@@ -24,6 +40,15 @@ export function projectedNodeTextPx(sourceFontPx, viewBoxWidth, diagramWidth = D
   return sourceFontPx * Math.min(1, diagramWidth / viewBoxWidth);
 }
 
+/**
+ * @param {number} viewBoxWidth
+ * @param {number} [diagramWidth]
+ * @param {number} [minimumProjectedPx]
+ * @returns {number}
+ * @ensures invalid: implies(!(viewBoxWidth > 0) || !(diagramWidth > 0) || !(minimumProjectedPx > 0), Number.isNaN(result))
+ * @ensures atLeast: implies(viewBoxWidth > 0 && diagramWidth > 0 && minimumProjectedPx > 0 && Number.isFinite(viewBoxWidth) && Number.isFinite(diagramWidth) && Number.isFinite(minimumProjectedPx), result >= minimumProjectedPx)
+ * @ensures unscaled: implies(viewBoxWidth > 0 && viewBoxWidth <= diagramWidth && Number.isFinite(diagramWidth) && minimumProjectedPx > 0 && Number.isFinite(minimumProjectedPx), result === minimumProjectedPx)
+ */
 export function minimumReadableSourceTextPx(
   viewBoxWidth,
   diagramWidth = DESKTOP_READER_DIAGRAM_WIDTH,

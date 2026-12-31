@@ -406,6 +406,11 @@ function webpChunks(buffer, start, end) {
   return chunks;
 }
 
+/**
+ * @param {{ readonly type: string }} chunk
+ * @returns {boolean}
+ * @ensures result === (type === 'VP8 ' || type === 'VP8L')
+ */
 const isBitstream = ({ type }) => type === 'VP8 ' || type === 'VP8L';
 
 function hasWebpImageData(buffer) {

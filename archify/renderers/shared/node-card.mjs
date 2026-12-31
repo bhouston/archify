@@ -11,6 +11,12 @@ import { esc, renderSemanticSigil } from './utils.mjs';
 
 export const NODE_CARD_RADIUS = 8;
 
+/**
+ * @param {{ readonly leading?: number, readonly parts?: readonly string[] }} row
+ * @returns {number}
+ * @requires implies(row.leading !== undefined, 0 <= row.leading && row.leading <= 1000)
+ * @ensures single: implies(row.parts === undefined, result === 0)
+ */
 const extraHeight = row => (row.leading || 0) * ((row.parts?.length ?? 1) - 1);
 
 // Keep each row and the semantic glyph as direct children of the node so

@@ -53,6 +53,14 @@ function stripComments(css) {
   return css.replace(/\/\*[\s\S]*?\*\//g, '');
 }
 
+/**
+ * @param {string} css
+ * @param {int} openIndex
+ * @returns {int}
+ * @requires 0 <= openIndex && openIndex <= css.length
+ * @ensures range: openIndex <= result && result < css.length
+ * @ensures brace: css[result] === '}'
+ */
 function findBlockEnd(css, openIndex) {
   let depth = 0;
   /** @type {string | null} */
@@ -314,6 +322,14 @@ export function parseColor(input) {
   return null;
 }
 
+/**
+ * @param {number} n
+ * @returns {number}
+ * @requires !Number.isNaN(n)
+ * @ensures range: 0 <= result && result <= 255
+ * @ensures whole: Number.isInteger(result)
+ * @ensures same: implies(Number.isInteger(n) && 0 <= n && n <= 255, result === n)
+ */
 const colorByte = (n) => Math.max(0, Math.min(255, Math.round(n)));
 
 function formatColor([r, g, b, a]) {
@@ -420,6 +436,12 @@ export function collectSvgRules(rules, { theme, preset, variables, switchable = 
 // applyTemplate removes the footer on opt-out, while its CSS rules remain.
 // Legacy Viewer HTML that predates feedback footers carries neither marker and
 // retains default export provenance instead of being misclassified as opted out.
+/**
+ * @param {string} html
+ * @returns {boolean}
+ * @ensures footer: implies(html.includes('<footer class="page-feedback'), result)
+ * @ensures old: implies(html === '', result)
+ */
 export function hasFeedbackFooter(html) {
   if (html.includes('<footer class="page-feedback')) return true;
   return !/\.page-feedback\s*\{/.test(html);
@@ -450,10 +472,20 @@ function splitRootTag(svg) {
   return { attributes, body: svg.slice(end + 1, svg.length - '</svg>'.length) };
 }
 
+/**
+ * @param {string} text
+ * @returns {string}
+ * @ensures markup: !result.includes('<') && !result.includes('>')
+ */
 function escapeXml(text) {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+/**
+ * @param {string} text
+ * @returns {string}
+ * @ensures quote: !result.includes('"')
+ */
 function escapeAttribute(text) {
   return escapeXml(text).replace(/"/g, '&quot;');
 }

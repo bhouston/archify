@@ -1,3 +1,4 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -216,6 +217,13 @@ function verifiedSourcePath(value, where) {
   return segments.join('/');
 }
 
+/**
+ * @param {string} revision
+ * @param {string} sourcePath
+ * @returns {string}
+ * @ensures root: implies(sourcePath === '.', result === revision + ':')
+ * @ensures path: implies(sourcePath !== '.', result === revision + ':' + sourcePath)
+ */
 const sourceObject = (revision, sourcePath) => `${revision}:${sourcePath === '.' ? '' : sourcePath}`;
 
 function sourceLines(content) {

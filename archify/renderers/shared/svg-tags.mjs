@@ -20,6 +20,12 @@ const ABSOLUTE_LENGTH_SCALES = new Map([
 // spans shortcut misreads that '/' as the flag. Walk the token with the same
 // value tracking as extractSvgBlocks: the flag is only a '/' that sits outside
 // every attribute value, immediately before the '>'.
+/**
+ * @param {string} token
+ * @returns {boolean}
+ * @ensures slash: implies(result, token.includes('/') && token.includes('>'))
+ * @ensures short: implies(token.length <= 2, !result)
+ */
 export function isSelfClosingTag(token) {
   /** @type {string | null} */
   let quote = null;
@@ -222,6 +228,13 @@ const FOREIGN_BREAKOUT_TAGS = new Set([
 // scan uses: a quote opens a quoted value only right after '=', inside a
 // name or an unquoted value it is literal text. Returns the index of the
 // '>', or -1 when the tag never terminates.
+/**
+ * @param {string} source
+ * @param {int} from
+ * @returns {int}
+ * @requires 0 <= from && from <= source.length
+ * @ensures found: result === -1 || (from <= result && result < source.length && source[result] === '>')
+ */
 export function endOfTag(source, from) {
   /** @type {string | null} */
   let quote = null;
@@ -259,6 +272,15 @@ export function endOfTag(source, from) {
   return -1;
 }
 
+/**
+ * @param {string} source
+ * @param {int} start
+ * @param {string} tag
+ * @returns {boolean}
+ * @requires 0 <= start && start <= source.length
+ * @ensures room: implies(result, start + tag.length < source.length)
+ * @ensures name: implies(result, source.slice(start, start + tag.length).toLowerCase() === tag)
+ */
 function htmlTagNameAt(source, start, tag) {
   const end = start + tag.length;
   return source.slice(start, end).toLowerCase() === tag
@@ -266,6 +288,14 @@ function htmlTagNameAt(source, start, tag) {
     && /[ \t\n\f\r/>]/.test(source[end]);
 }
 
+/**
+ * @param {string} source
+ * @param {int} from
+ * @param {string} tag
+ * @returns {int}
+ * @requires 0 <= from && from <= source.length
+ * @ensures range: from <= result && result <= source.length
+ */
 function htmlRawTextEnd(source, from, tag) {
   let close = source.indexOf('</', from);
   /**
@@ -280,6 +310,13 @@ function htmlRawTextEnd(source, from, tag) {
   return source.length;
 }
 
+/**
+ * @param {string} source
+ * @param {int} from
+ * @returns {int}
+ * @requires 0 <= from && from <= source.length
+ * @ensures range: from <= result && result <= source.length
+ */
 function htmlScriptDataEnd(source, from) {
   let state = 'data';
   let i = from;
@@ -312,6 +349,13 @@ function htmlScriptDataEnd(source, from) {
   return source.length;
 }
 
+/**
+ * @param {{ readonly tag: string, readonly ns: string }} element
+ * @returns {string}
+ * @ensures html: implies(ns === 'html' && tag !== 'template' && tag !== 'noscript', result === tag)
+ * @ensures template: implies(ns === 'html' && tag === 'template', result === '#template')
+ * @ensures other: implies(ns !== 'html', result === ns + ':' + tag)
+ */
 const contextKey = ({ tag, ns }) => ns !== 'html' ? `${ns}:${tag}` : (tag === 'template' || tag === 'noscript' ? `#${tag}` : tag);
 
 // Walk source tags in order with the HTML, foreign-content, and template

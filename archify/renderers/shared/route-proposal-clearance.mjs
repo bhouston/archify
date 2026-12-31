@@ -1,9 +1,20 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 import { arrowheadForPath, maskCoversArrowhead } from './arrowhead.mjs';
 import { frameBorderSegments } from './geometry.mjs';
 import { drawnPathRectClearance, prepareCrossingPath } from './route-crossings.mjs';
 
 const EPSILON = 1e-6;
 
+/**
+ * @param {{ readonly emphasis?: boolean, readonly change?: string }} edge
+ * @param {number} width
+ * @param {{ readonly removedOverridesEmphasis?: boolean }} [options]
+ * @returns {number}
+ * @ensures plain: implies(edge.emphasis !== true && (edge.change === undefined || edge.change === 'unchanged'), Object.is(result, width))
+ * @ensures added: implies(edge.emphasis !== true && (edge.change === 'added' || edge.change === 'modified'), result === 1.75)
+ * @ensures removed: implies(edge.emphasis !== true && edge.change === 'removed', result === 1.6)
+ * @ensures emphasis: implies(edge.emphasis === true && edge.change !== 'removed', result === 2.4)
+ */
 export function paintedRouteStrokeWidth(edge, width, { removedOverridesEmphasis = false } = {}) {
   // The Viewer template's emphasis rule follows the change rules at equal
   // specificity. Class has a more specific rule for removed relationships.

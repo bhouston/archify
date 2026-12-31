@@ -33,6 +33,12 @@ const RELATIONSHIP_CLASSES = new Set(['a-default', 'a-emphasis', 'a-security', '
 // quote inside an unquoted value (data-note=x") opens a span there that
 // swallows the rest of the tag, the match fails, and every root attribute
 // (data-quality-profile included) is lost.
+/**
+ * @param {string} block
+ * @returns {string}
+ * @ensures start: block.startsWith(result)
+ * @ensures complete: implies(result !== '', result.endsWith('>'))
+ */
 function svgRootTag(block) {
   const end = endOfTag(block, 0);
   return end >= 0 ? block.slice(0, end + 1) : '';
@@ -1081,6 +1087,13 @@ function crossingBounds(route, visible) {
   return bounds;
 }
 
+/**
+ * @param {readonly [number, number, number, number]} a
+ * @param {readonly [number, number, number, number]} b
+ * @returns {boolean}
+ * @ensures apart: implies(a[2] < b[0] || b[2] < a[0] || a[3] < b[1] || b[3] < a[1], result)
+ * @ensures shared: implies(a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3], !result)
+ */
 function disjoint(a, b) {
   return a[2] < b[0] || b[2] < a[0] || a[3] < b[1] || b[3] < a[1];
 }
@@ -1164,6 +1177,13 @@ function collectRelationshipCrossings(
   return { crossings, attemptedPairs, attemptedSegmentPairs, exhausted: false, exhaustedBudget: null };
 }
 
+/**
+ * @param {{ readonly exhaustedBudget: string, readonly attemptedPairs: int, readonly attemptedSegmentPairs: int }} analysis
+ * @param {int} pairLimit
+ * @param {int} segmentPairLimit
+ * @returns {string}
+ * @ensures result.startsWith('Crossing analysis stopped after ') && result.endsWith('; inspection is incomplete.')
+ */
 function crossingBudgetDetail(analysis, pairLimit, segmentPairLimit) {
   const attempted = analysis.exhaustedBudget === 'segment-pairs'
     ? `${analysis.attemptedSegmentPairs} segment pairs (limit ${segmentPairLimit}) after ${analysis.attemptedPairs} relationship pairs`
@@ -1171,6 +1191,13 @@ function crossingBudgetDetail(analysis, pairLimit, segmentPairLimit) {
   return `Crossing analysis stopped after ${attempted}; inspection is incomplete.`;
 }
 
+/**
+ * @param {{ readonly exhaustedBudget: string }} analysis
+ * @returns {readonly string[]}
+ * @ensures one: result.length === 1
+ * @ensures segments: implies(analysis.exhaustedBudget === 'segment-pairs', result[0].includes('ARCHIFY_CHECK_MAX_CROSSING_SEGMENT_PAIR_CHECKS'))
+ * @ensures pairs: implies(analysis.exhaustedBudget !== 'segment-pairs', result[0].includes('ARCHIFY_CHECK_MAX_CROSSING_PAIR_CHECKS'))
+ */
 function crossingBudgetFixes(analysis) {
   return analysis.exhaustedBudget === 'segment-pairs'
     ? ['increase ARCHIFY_CHECK_MAX_CROSSING_SEGMENT_PAIR_CHECKS for this known-large artifact and rerun the check']
@@ -1183,6 +1210,12 @@ function positiveIntegerEnvironment(name, fallback) {
   return /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : fallback;
 }
 
+/**
+ * @param {{ readonly id?: string, readonly from: string, readonly to: string }} arrow
+ * @returns {string}
+ * @ensures named: implies(arrow.id !== undefined && arrow.id !== '', result === 'relationship id "' + arrow.id + '" ("' + arrow.from + '" -> "' + arrow.to + '")')
+ * @ensures unnamed: implies(arrow.id === undefined || arrow.id === '', result === 'relationship "' + arrow.from + '" -> "' + arrow.to + '"')
+ */
 function relationshipName(arrow) {
   return arrow.id
     ? `relationship id "${arrow.id}" ("${arrow.from}" -> "${arrow.to}")`
@@ -1215,6 +1248,11 @@ function collectUntransformedNodeRects(fragment) {
   return [...nodes.values()].filter(Boolean);
 }
 
+/**
+ * @param {{ readonly box: readonly [number, number, number, number] }} node
+ * @returns {[number, number]}
+ * @ensures Object.is(result[0], box[0] + box[2] / 2) && Object.is(result[1], box[1] + box[3] / 2)
+ */
 const nodeCenter = ({ box }) => [box[0] + box[2] / 2, box[1] + box[3] / 2];
 
 function directCorridorBlockers(relation, nodes) {
@@ -1294,6 +1332,14 @@ function coincidentCardinalityPorts(arrows) {
   return [...ports.values()].filter((port) => port.ends.length > 1);
 }
 
+/**
+ * @param {{ readonly id?: string, readonly from: string, readonly to: string, readonly label?: string, readonly key: string, readonly index: int }} arrow
+ * @returns {{ readonly id: string | undefined, readonly from: string, readonly to: string, readonly label: string, readonly collectionIndex: number, readonly artifactIndex: int }}
+ * @requires arrow.index >= 1
+ * @ensures copied: result.id === arrow.id && result.from === arrow.from && result.to === arrow.to && result.artifactIndex === arrow.index
+ * @ensures label: result.label === (arrow.label === undefined ? '' : arrow.label)
+ * @ensures index: Number.isInteger(result.collectionIndex) && result.collectionIndex >= 0
+ */
 function relationshipRecord(arrow) {
   const stableIndex = Number(arrow.key);
   return {
@@ -1580,10 +1626,22 @@ function collectSequenceNoteBorders({ svgAttrs, fragment, legendFragment, frames
   return issues;
 }
 
+/**
+ * @param {{ readonly kind?: string, readonly id: string }} frame
+ * @returns {string}
+ * @ensures named: implies(frame.kind !== undefined && frame.kind !== '', result === frame.kind + ' "' + frame.id + '"')
+ * @ensures unnamed: implies(frame.kind === undefined || frame.kind === '', result === 'frame "' + frame.id + '"')
+ */
 function frameName(frame) {
   return `${frame.kind || 'frame'} "${frame.id}"`;
 }
 
+/**
+ * @param {{ readonly kind: string, readonly id: string }} frame
+ * @returns {{ readonly kind: string, readonly id: string }}
+ * @ensures kind: result.kind === frame.kind
+ * @ensures id: result.id === frame.id
+ */
 function frameRecord(frame) {
   return { kind: frame.kind, id: frame.id };
 }
@@ -1818,6 +1876,15 @@ function orientation(a, b, c) {
   return value > 0 ? 1 : 2;
 }
 
+/**
+ * @param {readonly [number, number]} a
+ * @param {readonly [number, number]} b
+ * @param {readonly [number, number]} c
+ * @returns {boolean}
+ * @requires Math.abs(a[0]) <= 1e6 && Math.abs(a[1]) <= 1e6 && Math.abs(b[0]) <= 1e6 && Math.abs(b[1]) <= 1e6 && Math.abs(c[0]) <= 1e6 && Math.abs(c[1]) <= 1e6
+ * @ensures between: implies(a[0] <= b[0] && b[0] <= c[0] && a[1] <= b[1] && b[1] <= c[1], result)
+ * @ensures endpoints: implies(b[0] === a[0] && b[1] === a[1], result)
+ */
 function onSegment(a, b, c) {
   return b[0] <= Math.max(a[0], c[0]) + 1e-9
     && b[0] + 1e-9 >= Math.min(a[0], c[0])
@@ -1825,6 +1892,12 @@ function onSegment(a, b, c) {
     && b[1] + 1e-9 >= Math.min(a[1], c[1]);
 }
 
+/**
+ * @param {readonly [number, number]} point
+ * @param {{ readonly x1: number, readonly y1: number, readonly x2: number, readonly y2: number }} box
+ * @returns {boolean}
+ * @ensures result === (box.x1 <= point[0] && point[0] <= box.x2 && box.y1 <= point[1] && point[1] <= box.y2)
+ */
 function pointInsideBox(point, box) {
   return point[0] >= box.x1 && point[0] <= box.x2 && point[1] >= box.y1 && point[1] <= box.y2;
 }
@@ -1881,6 +1954,13 @@ function numberAttr(attrs, name) {
   return Number.parseFloat(attrs[name]);
 }
 
+/**
+ * @param {readonly number[] | null | undefined} point
+ * @returns {boolean}
+ * @ensures none: implies(point === null || point === undefined, !result)
+ * @ensures length: implies(point !== null && point !== undefined && point.length !== 2, !result)
+ * @ensures point: implies(point !== null && point !== undefined && point.length === 2 && Number.isFinite(point[0]) && Number.isFinite(point[1]), result)
+ */
 function isPoint(point) {
   return Array.isArray(point) && point.length === 2 && point.every((value) => Number.isFinite(value));
 }

@@ -1,3 +1,4 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 import { createHash, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -123,6 +124,11 @@ export function removeEmptyDirectoryWithRetry(directory, { retry = true } = {}) 
   throw failure;
 }
 
+/**
+ * @param {number} value
+ * @returns {boolean}
+ * @ensures valid: result === (Number.isInteger(value) && 1 <= value && value <= Number.MAX_SAFE_INTEGER)
+ */
 function validExpectedLinks(value) {
   return Number.isSafeInteger(value) && value > 0;
 }
@@ -190,6 +196,13 @@ function descriptorDigest(descriptor, expectedSize, subject, filePath, includeCo
   };
 }
 
+/**
+ * @param {{ readonly dev: bigint, readonly ino: bigint, readonly nlink: bigint, readonly mode: bigint, readonly size: bigint, readonly mtimeNs: bigint, readonly ctimeNs: bigint }} left
+ * @param {{ readonly dev: bigint, readonly ino: bigint, readonly nlink: bigint, readonly mode: bigint, readonly size: bigint, readonly mtimeNs: bigint, readonly ctimeNs: bigint }} right
+ * @returns {boolean}
+ * @ensures same: implies(result, left.dev === right.dev && left.ino === right.ino && left.size === right.size && left.mtimeNs === right.mtimeNs)
+ * @ensures changed: implies(left.size !== right.size || left.mtimeNs !== right.mtimeNs || left.ctimeNs !== right.ctimeNs || left.ino !== right.ino, !result)
+ */
 function sameHandleState(left, right) {
   return left.dev === right.dev
     && left.ino === right.ino
@@ -548,10 +561,22 @@ function removalRecovery(subject, code, filePath, quarantineDirectory, quarantin
   };
 }
 
+/**
+ * @param {bigint} value
+ * @returns {string}
+ * @ensures BigInt(result) === value
+ */
 function decimal(value) {
   return value.toString();
 }
 
+/**
+ * @param {unknown} value
+ * @returns {bigint | null}
+ * @ensures type: implies(typeof value !== 'string', result === null)
+ * @ensures natural: result === null || result >= 0n
+ * @ensures leadingZero: implies(value === '01' || value === '', result === null)
+ */
 function parseDecimal(value) {
   if (typeof value !== 'string' || !/^(?:0|[1-9]\d*)$/.test(value)) return null;
   try {
@@ -1503,6 +1528,15 @@ function captureRequestedEntry(requestedPath, policy) {
   };
 }
 
+/**
+ * @param {{ readonly kind: string, readonly entryType?: string, readonly device?: string, readonly inode?: string, readonly changedAtNs?: string, readonly createdAtNs?: string }} left
+ * @param {{ readonly kind: string, readonly entryType?: string, readonly device?: string, readonly inode?: string, readonly changedAtNs?: string, readonly createdAtNs?: string }} right
+ * @returns {boolean}
+ * @ensures kind: implies(left.kind !== right.kind, !result)
+ * @ensures absent: implies(left.kind === 'absent' && right.kind === 'absent', result)
+ * @ensures identity: implies(result && left.kind !== 'absent', left.device === right.device && left.inode === right.inode && left.entryType === right.entryType)
+ * @ensures link: implies(left.entryType === 'symbolic-link' && left.kind !== 'absent' && left.changedAtNs !== right.changedAtNs, !result)
+ */
 function requestedEntryMatches(left, right) {
   if (left.kind !== right.kind) return false;
   return left.kind === 'absent'

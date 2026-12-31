@@ -4,10 +4,21 @@ import { hasAuthoredLabelPlacement, rectsOverlap, segmentRectClearanceWithin } f
 import { maskCoversArrowhead } from './arrowhead.mjs';
 import { indexSegments } from './spatial-grid.mjs';
 
+/**
+ * @param {{ readonly height: number }} label
+ * @returns {number}
+ * @ensures Object.is(result, label.height * 2)
+ */
 export function fallbackLabelRouteDistance(label) {
   return label.height * 2;
 }
 
+/**
+ * @param {{ readonly y: number, readonly ly: number }} label
+ * @returns {number}
+ * @ensures own: implies(Number.isFinite(label.ly), Object.is(result, label.ly - label.y))
+ * @ensures usual: implies(!Number.isFinite(label.ly), result === 10)
+ */
 const ascentOf = label => Number.isFinite(label.ly) ? label.ly - label.y : 10;
 
 // A bounded fallback for an unpinned label whose usual position collides.

@@ -5,6 +5,12 @@ import { fileURLToPath } from 'node:url';
 
 export const DEFAULT_LOCALE = 'en';
 
+/**
+ * @param {string} value
+ * @returns {string}
+ * @ensures apostrophe: !result.includes("'")
+ * @ensures empty: implies(value === '', result === '')
+ */
 export function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')

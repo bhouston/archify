@@ -1,3 +1,4 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 // Repository identity and forge links are independent of local Git object checks.
 // This module never contacts a remote server or reads the user's SSH config.
 // Public forge hosts select their provider automatically. GitLab is also
@@ -70,6 +71,14 @@ export function repositorySourceHref(provider, url, revision, source) {
   return `${url}/-/blob/${revision}/${encodedPath}${plain}${fragment}`;
 }
 
+/**
+ * @param {string} provider
+ * @param {string} url
+ * @param {string} revision
+ * @returns {string}
+ * @ensures gitlab: implies(provider === 'gitlab', result === url + '/-/tree/' + revision)
+ * @ensures other: implies(provider !== 'gitlab', result === url + '/tree/' + revision)
+ */
 export function repositoryTreeHref(provider, url, revision) {
   return `${url}/${provider === 'gitlab' ? '-/' : ''}tree/${revision}`;
 }

@@ -29,6 +29,11 @@ export function minimumNodeTextWidth(text, minimum) {
 }
 
 // Available text width inside a box of `width`.
+/**
+ * @param {number} width
+ * @returns {number}
+ * @ensures padding: Object.is(result, width - 8)
+ */
 export function availableNodeTextWidth(width) {
   return width - nodeTextFit.horizontalPadding;
 }

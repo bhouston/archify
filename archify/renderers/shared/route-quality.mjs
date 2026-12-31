@@ -25,6 +25,13 @@ const OUTWARD = Object.freeze({
 });
 const ADJACENCY_ORDER = [1, 0, 3, 2];
 
+/**
+ * @param {number} value
+ * @returns {number}
+ * @requires Math.abs(value) <= 1000000000
+ * @ensures sign: implies(value >= 0, result >= 0) && implies(value <= 0, result <= 0)
+ * @ensures nothing: implies(value === 0, result === 0)
+ */
 function rounded(value) {
   return Math.round(value * 100) / 100;
 }
@@ -78,6 +85,13 @@ class MinHeap {
   }
 }
 
+/**
+ * @param {readonly (readonly [number, number])[]} points
+ * @returns {number | null}
+ * @requires points.every((point) => Math.abs(point[0]) <= 1e6 && Math.abs(point[1]) <= 1e6)
+ * @ensures length: result === null || result >= 0
+ * @ensures short: implies(points.length <= 1, result === 0)
+ */
 function orthogonalLength(points) {
   let total = 0;
   /** @invariant 0 <= index && total >= 0 && implies(points.length <= 1, total === 0) */
@@ -115,6 +129,15 @@ function moveOutward(point, side, distance) {
   return [point[0] + dx * distance, point[1] + dy * distance];
 }
 
+/**
+ * @param {{ readonly id: string, readonly x: number, readonly y: number, readonly width: number, readonly height: number }} rect
+ * @param {number} clearance
+ * @returns {{ readonly id: string, readonly x: number, readonly y: number, readonly width: number, readonly height: number, readonly minX: number, readonly maxX: number, readonly minY: number, readonly maxY: number }}
+ * @requires Math.abs(rect.x) <= 1e6 && Math.abs(rect.y) <= 1e6 && Math.abs(rect.width) <= 1e6 && Math.abs(rect.height) <= 1e6 && 0 <= clearance && clearance <= 1e6
+ * @ensures id: result.id === rect.id
+ * @ensures corner: result.x === rect.x - clearance && result.y === rect.y - clearance
+ * @ensures grown: result.x <= rect.x && result.y <= rect.y && result.width >= rect.width && result.height >= rect.height
+ */
 function expandedRect(rect, clearance) {
   const x = rect.x - clearance;
   const y = rect.y - clearance;
@@ -146,6 +169,11 @@ function boundsForRects(rects) {
   return { left, top, right, bottom, width: right - left, height: bottom - top };
 }
 
+/**
+ * @param {readonly (readonly [number, number])[]} points
+ * @returns {{ readonly left: number, readonly top: number, readonly right: number, readonly bottom: number, readonly width: number, readonly height: number } | null}
+ * @ensures missing: (result === null) === (points.length === 0)
+ */
 function boundsForPoints(points) {
   if (!points.length) return null;
   const xs = points.map(([x]) => x);
@@ -168,6 +196,15 @@ function outsideExcursion(routeBounds, contentBounds) {
   return { ...sides, maximum: Math.max(...Object.values(sides)) };
 }
 
+/**
+ * @param {readonly [number, number]} point
+ * @param {{ readonly x: number, readonly y: number, readonly width: number, readonly height: number }} rect
+ * @returns {number}
+ * @requires Math.abs(point[0]) <= 1e6 && Math.abs(point[1]) <= 1e6 && Math.abs(rect.x) <= 1e6 && Math.abs(rect.y) <= 1e6 && 0 <= rect.width && rect.width <= 1e6 && 0 <= rect.height && rect.height <= 1e6
+ * @ensures distance: result >= 0
+ * @ensures inside: implies(rect.x <= point[0] && point[0] <= rect.x + rect.width && rect.y <= point[1] && point[1] <= rect.y + rect.height, result === 0)
+ * @ensures left: implies(point[0] < rect.x, result > 0)
+ */
 function pointDistanceFromRect(point, rect) {
   const dx = Math.max(rect.x - point[0], 0, point[0] - (rect.x + rect.width));
   const dy = Math.max(rect.y - point[1], 0, point[1] - (rect.y + rect.height));
@@ -188,6 +225,13 @@ function emptyControlPointClearance(points, contentRects) {
   return { maximum, point: controls[distances.indexOf(maximum)] };
 }
 
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {readonly { readonly x: number, readonly y: number, readonly width: number, readonly height: number }[]} obstacles
+ * @returns {boolean}
+ * @ensures result === !obstacles.every((rect) => !(x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height))
+ */
 function pointBlockedXY(x, y, obstacles) {
   for (let i = 0; i < obstacles.length; i += 1) {
     const rect = obstacles[i];
@@ -235,6 +279,16 @@ function segmentConflictsWithAvoided(start, end, avoidedSegments, minimumOverlap
   return false;
 }
 
+/**
+ * @param {readonly [number, number]} start
+ * @param {readonly [number, number]} end
+ * @param {readonly [number, number]} avoidedStart
+ * @param {readonly [number, number]} avoidedEnd
+ * @returns {boolean}
+ * @requires Math.abs(start[0]) <= 1e6 && Math.abs(start[1]) <= 1e6 && Math.abs(end[0]) <= 1e6 && Math.abs(end[1]) <= 1e6
+ * @ensures diagonal: implies(Math.abs(start[0] - end[0]) > 0.0001 && Math.abs(start[1] - end[1]) > 0.0001, !result)
+ * @ensures avoidedDiagonal: implies(Math.abs(avoidedStart[0] - avoidedEnd[0]) > 0.0001 && Math.abs(avoidedStart[1] - avoidedEnd[1]) > 0.0001, !result)
+ */
 function orthogonalTouchOnAvoidedInterior(start, end, avoidedStart, avoidedEnd) {
   const epsilon = 0.0001;
   const candidateHorizontal = Math.abs(start[1] - end[1]) <= epsilon;
@@ -260,6 +314,13 @@ function orthogonalTouchOnAvoidedInterior(start, end, avoidedStart, avoidedEnd) 
   return false;
 }
 
+/**
+ * @param {number} px
+ * @param {number} py
+ * @param {readonly { readonly start: readonly [number, number], readonly end: readonly [number, number] }[]} avoidedSegments
+ * @returns {boolean}
+ * @ensures none: implies(avoidedSegments.length === 0, !result)
+ */
 function pointOnAvoidedInteriorXY(px, py, avoidedSegments) {
   const epsilon = 0.0001;
   for (let i = 0; i < avoidedSegments.length; i += 1) {
@@ -279,9 +340,24 @@ function writeGridMetrics(metrics, patch) {
   Object.assign(metrics, patch);
 }
 
+/**
+ * @param {number} value
+ * @param {number} keepA
+ * @param {number} keepB
+ * @returns {boolean}
+ * @ensures result === (value === keepA || value === keepB || (Number.isNaN(value) && (Number.isNaN(keepA) || Number.isNaN(keepB))))
+ */
 const matchesKeep = (value, keepA, keepB) => value === keepA || value === keepB
   || (Number.isNaN(value) && (Number.isNaN(keepA) || Number.isNaN(keepB)));
 
+/**
+ * @param {string} side
+ * @returns {int}
+ * @ensures range: 0 <= result && result <= 3
+ * @ensures right: (result === 0) === (side === 'right')
+ * @ensures left: (result === 1) === (side === 'left')
+ * @ensures bottom: (result === 2) === (side === 'bottom')
+ */
 const directionOf = (side) => side === 'right' ? 0 : side === 'left' ? 1 : side === 'bottom' ? 2 : 3;
 
 export function shortestOrthogonalGridRoute({
@@ -625,6 +701,17 @@ export function shortestOrthogonalGridRoute({
   return null;
 }
 
+/**
+ * @param {readonly [number, number]} leftStart
+ * @param {readonly [number, number]} leftEnd
+ * @param {readonly [number, number]} rightStart
+ * @param {readonly [number, number]} rightEnd
+ * @returns {number}
+ * @requires Math.abs(leftStart[0]) <= 1e6 && Math.abs(leftStart[1]) <= 1e6 && Math.abs(leftEnd[0]) <= 1e6 && Math.abs(leftEnd[1]) <= 1e6 && Math.abs(rightStart[0]) <= 1e6 && Math.abs(rightStart[1]) <= 1e6 && Math.abs(rightEnd[0]) <= 1e6 && Math.abs(rightEnd[1]) <= 1e6
+ * @ensures length: result >= 0
+ * @ensures otherColumn: implies(leftStart[0] !== leftEnd[0] && leftStart[1] !== leftEnd[1], result === 0)
+ * @ensures nested: implies(leftStart[1] === leftEnd[1] && rightStart[1] === leftStart[1] && rightEnd[1] === leftStart[1] && leftStart[0] !== leftEnd[0] && leftStart[0] <= rightStart[0] && rightStart[0] <= rightEnd[0] && rightEnd[0] <= leftEnd[0], result === rightEnd[0] - rightStart[0])
+ */
 function collinearOverlap(leftStart, leftEnd, rightStart, rightEnd) {
   if (leftStart[0] === leftEnd[0] && rightStart[0] === rightEnd[0]
       && leftStart[0] === rightStart[0]) {

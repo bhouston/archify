@@ -1,3 +1,4 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 /** Serialize computed layout for dry-run / inspect (#9). */
 
 export function componentBox(c) {
@@ -63,6 +64,11 @@ function tagAttributes(tag) {
   return values;
 }
 
+/**
+ * @param {string} value
+ * @returns {string}
+ * @ensures plain: implies(!value.includes('&'), result === value)
+ */
 function decodeEntities(value) {
   return value.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 }
@@ -97,6 +103,12 @@ export function parseLayoutFormatArg(argv = []) {
   return resolved;
 }
 
+/**
+ * @param {string | number | null | undefined} value
+ * @returns {number | undefined}
+ * @ensures finite: implies(result !== undefined, Number.isFinite(result))
+ * @ensures same: implies(typeof value === 'number' && Number.isFinite(value), result === value)
+ */
 function asFiniteNumber(value) {
   const num = Number(value);
   return Number.isFinite(num) ? num : undefined;
@@ -219,6 +231,12 @@ function extractSvgEdgeLabels(svg) {
   return { byId, byPair };
 }
 
+/**
+ * @param {string | null | undefined} value
+ * @returns {string | undefined}
+ * @ensures empty: implies(value === undefined || value === null || value === '', result === undefined)
+ * @ensures same: implies(value !== undefined && value !== null && value !== '', result === value)
+ */
 function nonEmptyString(value) {
   return value !== undefined && value !== null && value !== '' ? String(value) : undefined;
 }

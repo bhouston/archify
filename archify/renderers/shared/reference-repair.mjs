@@ -15,6 +15,15 @@ const PROBE_LIMIT = 4;
 const LABEL_ATTACHMENT_DISTANCE = 20;
 const MAX_AVAILABLE_IDS = 24;
 
+/**
+ * @param {string} first
+ * @param {string} second
+ * @returns {boolean}
+ * @requires first.length <= 64 && second.length <= 64
+ * @ensures same: implies(first === second, !result)
+ * @ensures length: implies(first.length > second.length + 1 || second.length > first.length + 1, !result)
+ * @ensures insertedFirst: implies(first === '' && second.length === 1, result)
+ */
 export function oneEditAway(first, second) {
   if (first === second || Math.abs(first.length - second.length) > 1) return false;
   const left = first.length > second.length ? second : first;
@@ -76,6 +85,14 @@ export function repairOutputIsClean(html, qualityProfile) {
   return cleanRepairCheck(checkRenderOutputHtml(html), qualityProfile);
 }
 
+/**
+ * @param {{ readonly ok: boolean, readonly composition: { readonly issues: readonly { readonly severity: string }[], readonly metrics: { readonly desktopReadabilityIssues: int, readonly viewportHeightIssues: int } } }} checked
+ * @param {string | undefined} qualityProfile
+ * @returns {boolean}
+ * @ensures failed: implies(!checked.ok, !result)
+ * @ensures showcase: implies(result && qualityProfile === 'showcase', checked.composition.issues.length === 0 && checked.composition.metrics.desktopReadabilityIssues === 0)
+ * @ensures standard: implies(result, checked.composition.issues.every((issue) => issue.severity !== 'error'))
+ */
 function cleanRepairCheck(checked, qualityProfile) {
   const { issues, metrics } = checked.composition;
   return checked.ok === true && (qualityProfile === 'showcase'
@@ -83,6 +100,14 @@ function cleanRepairCheck(checked, qualityProfile) {
     : issues.every(issue => issue.severity !== 'error'));
 }
 
+/**
+ * @param {{ readonly ok: boolean, readonly composition: { readonly metrics: { readonly desktopReadabilityIssues: int, readonly viewportHeightIssues: int } } }} checked
+ * @param {string | undefined} qualityProfile
+ * @returns {boolean}
+ * @ensures failed: implies(!checked.ok, !result)
+ * @ensures standard: implies(qualityProfile !== 'showcase', result === checked.ok)
+ * @ensures showcase: implies(result && qualityProfile === 'showcase', checked.composition.metrics.desktopReadabilityIssues === 0 && checked.composition.metrics.viewportHeightIssues === 0)
+ */
 function exactSceneCheck(checked, qualityProfile) {
   const { metrics } = checked.composition;
   return checked.ok && (qualityProfile !== 'showcase'
@@ -248,6 +273,13 @@ export function addFixedLegendRepair(diagram, diagnostic, { height }, verifyChan
 
 const endpointSides = new Set(['top', 'bottom', 'left', 'right']);
 
+/**
+ * @param {{ readonly from: readonly [number, number], readonly to: readonly [number, number], readonly authoredField: 'fromSide' | 'toSide' }} options
+ * @returns {'top' | 'bottom' | 'left' | 'right' | null}
+ * @ensures same: implies(from[0] === to[0] && from[1] === to[1], result === null)
+ * @ensures column: implies(from[0] === to[0], result !== 'left' && result !== 'right')
+ * @ensures row: implies(from[1] === to[1], result !== 'top' && result !== 'bottom')
+ */
 function replacementSide({ from, to, authoredField }) {
   const sign = authoredField === 'fromSide' ? 1 : -1;
   const dx = (to[0] - from[0]) * sign;

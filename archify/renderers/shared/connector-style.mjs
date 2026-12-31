@@ -53,6 +53,11 @@ export function chevronMarkerShape(tone) {
   return `<polygon points="${CHEVRON_POLYGON}" class="m-${tone}" />`;
 }
 
+/**
+ * @param {string} tone
+ * @returns {string}
+ * @ensures result === `edge-port-${tone}`
+ */
 export function portMarkerId(tone) {
   return `edge-port-${tone}`;
 }
@@ -71,6 +76,14 @@ export function portMarkerDefinitions(tones = BASE_TONES) {
 }
 
 // The port dot follows the tone of the arrowhead marker the edge ends with.
+/**
+ * @param {string} markerId
+ * @returns {string}
+ * @ensures plain: implies(markerId === 'arrowhead' || markerId === 'arrowhead-fixed', result === 'default')
+ * @ensures emphasis: implies(markerId === 'arrowhead-emphasis' || markerId === 'arrowhead-emphasis-fixed', result === 'emphasis')
+ * @ensures added: implies(markerId === 'arrowhead-change-added', result === 'change-added')
+ * @ensures nonempty: result.length > 0
+ */
 export function markerTone(markerId) {
   const id = String(markerId).replace(/-fixed$/, '');
   if (id === 'arrowhead') return 'default';
@@ -103,18 +116,50 @@ export function portDotRoutes(routes) {
   return allowed;
 }
 
+/**
+ * @param {ReadonlySet<int>} allowed
+ * @param {int} index
+ * @param {string} markerId
+ * @returns {string}
+ * @ensures plain: implies(!allowed.has(index), result === '')
+ * @ensures marked: implies(allowed.has(index), result.length > 0)
+ */
 export function portMarkerAttr(allowed, index, markerId) {
   return allowed.has(index) ? ` marker-start="url(#${portMarkerId(markerTone(markerId))})"` : '';
 }
 
+/**
+ * @param {readonly [number, number]} a
+ * @param {readonly [number, number]} b
+ * @returns {readonly [number, number, number] | null}
+ * @requires Math.abs(a[0]) <= 1e6 && Math.abs(a[1]) <= 1e6 && Math.abs(b[0]) <= 1e6 && Math.abs(b[1]) <= 1e6
+ * @ensures same: implies(a[0] === b[0] && a[1] === b[1], result === null)
+ * @ensures length: result === null || result[2] > 0
+ */
 function direction(a, b) {
   const dx = b[0] - a[0], dy = b[1] - a[1];
   const length = Math.hypot(dx, dy);
   return length ? [dx / length, dy / length, length] : null;
 }
 
+/**
+ * @param {readonly [number, number]} p
+ * @param {readonly [number, number]} q
+ * @returns {boolean}
+ * @requires Math.abs(p[0]) <= 1e6 && Math.abs(p[1]) <= 1e6 && Math.abs(q[0]) <= 1e6 && Math.abs(q[1]) <= 1e6
+ * @ensures same: implies(Number.isFinite(p[0]) && Number.isFinite(p[1]) && p[0] === q[0] && p[1] === q[1], result)
+ * @ensures apart: implies(p[0] >= q[0] + 1 || p[1] >= q[1] + 1, !result)
+ */
 const samePoint = (p, q) => Math.abs(p[0] - q[0]) < 1e-6 && Math.abs(p[1] - q[1]) < 1e-6;
 
+/**
+ * @param {readonly (readonly [number, number])[]} route
+ * @param {int} k
+ * @returns {number}
+ * @requires 1 <= k && k < route.length - 1
+ * @requires route.every((p) => Math.abs(p[0]) <= 1e6 && Math.abs(p[1]) <= 1e6)
+ * @ensures nonnegative: !(result < 0)
+ */
 const shorterNeighbour = (route, k) => Math.min(Math.hypot(route[k][0] - route[k - 1][0], route[k][1] - route[k - 1][1]),
   Math.hypot(route[k + 1][0] - route[k][0], route[k + 1][1] - route[k][1]));
 
@@ -148,6 +193,13 @@ function divergence(a, b, cornersA, cornersB, clearance) {
   return { point: [point[0] - back[0] * offset, point[1] - back[1] * offset], vertex: point, back, limits, shared };
 }
 
+/**
+ * @param {number} value
+ * @returns {number}
+ * @requires Math.abs(value) <= 1000000000
+ * @ensures sign: implies(value >= 0, result >= 0) && implies(value <= 0, result <= 0)
+ * @ensures nothing: implies(value === 0, result === 0)
+ */
 const roundCents = value => Math.round(value * 100) / 100;
 
 // Branch (shared start) and merge (shared end) dots for routes that run
@@ -208,6 +260,14 @@ export function renderConnectorJunctions(junctions, indent = '        ') {
 
 // Full pill plates: the radius is half the plate height. The tone class
 // tints the hairline border towards the edge colour.
+/**
+ * @param {number} height
+ * @param {string} variant
+ * @returns {{ readonly rx: number, readonly className: string }}
+ * @requires 0 <= height && height <= 1000000
+ * @ensures known: implies(variant === 'emphasis', result.className === 'c-mask c-pill c-pill-emphasis')
+ * @ensures other: implies(variant === '', result.className === 'c-mask c-pill c-pill-default')
+ */
 export function edgeLabelPillAttrs(height, variant) {
   const tone = BASE_TONES.includes(variant) ? variant : 'default';
   return { rx: Math.round((height / 2) * 100) / 100, className: `c-mask c-pill c-pill-${tone}` };

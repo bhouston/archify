@@ -1,3 +1,4 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 import { rendererEnv } from './renderer-context.mjs';
 import { throwDiagnosticError } from './diagnostics.mjs';
 import {
@@ -103,6 +104,13 @@ export function resolveVisualLegend(config, catalog, items, { visualKindOf = (it
 
 // Labels render slightly larger than the layout font size; measure the
 // rendered size so a long label cannot run into the next entry.
+/**
+ * @param {number} fontSize
+ * @returns {number}
+ * @requires 0 < fontSize && fontSize <= 1000
+ * @ensures larger: result > fontSize
+ * @ensures step: result === (fontSize < 8 ? fontSize + 0.5 : fontSize + 2)
+ */
 function renderedLegendFontSize(fontSize) {
   return fontSize < 8 ? fontSize + 0.5 : fontSize + 2;
 }

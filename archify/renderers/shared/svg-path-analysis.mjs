@@ -1,12 +1,25 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 // 仅分析静态检查器需要的路径子集，不作为通用 SVG 渲染器。
 const NUMBER = /[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/y;
 const COMMANDS = /^[MLHVQZACSTmlhvqzacst]$/;
 const ARITY = { M: 2, L: 2, H: 1, V: 1, Q: 4 };
 
+/**
+ * @param {{ readonly start: readonly [number, number], readonly end: readonly [number, number] }} segment
+ * @returns {boolean}
+ * @ensures horizontal: implies(start[1] === end[1], !result)
+ * @ensures vertical: implies(start[0] === end[0], !result)
+ */
 export function isDiagonalSegment({ start, end }) {
   return Math.abs(start[0] - end[0]) > 0.01 && Math.abs(start[1] - end[1]) > 0.01;
 }
 
+/**
+ * @param {string} d
+ * @returns {boolean}
+ * @ensures empty: implies(d === '', !result)
+ * @ensures curve: implies(d.includes('Q') || d.includes('Z'), !result)
+ */
 export function isDirectStraightPath(d) {
   return /^\s*M\s+[-+\d.eE]+\s+[-+\d.eE]+\s+L\s+[-+\d.eE]+\s+[-+\d.eE]+\s*$/.test(d);
 }

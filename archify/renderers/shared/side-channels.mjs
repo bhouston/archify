@@ -13,6 +13,13 @@ function reservePorts(node, ports, tight = false) {
   }
 }
 
+/**
+ * @param {readonly { readonly lo: number, readonly hi: number }[]} side
+ * @param {{ readonly lo: number, readonly hi: number }} track
+ * @returns {int}
+ * @ensures bounds: 0 <= result && result <= side.length
+ * @ensures none: implies(side.every((peer) => peer.hi <= track.lo || track.hi <= peer.lo), result === 0)
+ */
 function conflicts(side, track) {
   return side.filter(peer => peer.lo < track.lo && track.lo < peer.hi && peer.hi < track.hi
     || track.lo < peer.lo && peer.lo < track.hi && track.hi < peer.hi).length;

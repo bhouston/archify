@@ -12,6 +12,13 @@ export function isWindowsIpcShare(share) {
   return /^(?:IPC\$|pipe|mailslot)$/iu.test(share);
 }
 
+/**
+ * @param {string} share
+ * @returns {boolean}
+ * @ensures length: implies(result, 1 <= share.length && share.length <= 80)
+ * @ensures trailing: implies(share.endsWith('.') || share.endsWith(' '), !result)
+ * @ensures name: implies(share === 'data' || share === 'C$', result)
+ */
 export function isValidWindowsSmbShareName(share) {
   return typeof share === 'string'
     && share.length > 0
@@ -208,6 +215,12 @@ function ordinaryWindowsRoot(extendedRoot) {
   return unc ? `\\\\${unc[1]}\\${unc[2]}\\` : null;
 }
 
+/**
+ * @param {{ readonly dev: bigint, readonly ino: bigint } | null | undefined} stat
+ * @returns {boolean}
+ * @ensures missing: implies(stat === null || stat === undefined, !result)
+ * @ensures inode: implies(stat !== null && stat !== undefined, result === (stat.ino !== 0n))
+ */
 function hasStableIdentity(stat) {
   return typeof stat?.dev === 'bigint'
     && typeof stat?.ino === 'bigint'
@@ -560,6 +573,12 @@ function semanticEnvelopesOverlap(leftName, rightName) {
   return false;
 }
 
+/**
+ * @param {string} name
+ * @returns {boolean}
+ * @ensures reserved: implies(name === 'CON' || name === 'con' || name === 'nul.txt' || name === 'COM1' || name === 'aux', result)
+ * @ensures ordinary: implies(name === 'console' || name === 'file.txt' || name === 'com0' || name === '', !result)
+ */
 function windowsDeviceName(name) {
   const stem = name.split('.')[0].replace(/[ .]+$/, '').toUpperCase();
   return /^(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9¹²³]|LPT[1-9¹²³])$/.test(stem);

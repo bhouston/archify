@@ -1,3 +1,4 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 import { rendererEnv } from './renderer-context.mjs';
 import { escapeHtml as esc, resolveLocale, translateMessage } from './i18n.mjs';
 
@@ -29,6 +30,14 @@ export function svgAccessibleText(meta, kind) {
   return `        <title id="archify-diagram-title">${esc(meta.title)}</title>\n        <desc id="archify-diagram-description">${esc(description)}</desc>`;
 }
 
+/**
+ * @param {unknown} meta
+ * @param {string} kind
+ * @param {number} step
+ * @returns {string}
+ * @ensures kind: result.startsWith(' data-animate="' + kind + '" style="--step:')
+ * @ensures negative: implies(!(step >= 0), result === ' data-animate="' + kind + '" style="--step:0"')
+ */
 export function animateAttr(meta, kind, step) {
   // Ambient trace must finish inside the fixed six-second WebM capture. The
   // cap affects visual delay only; authored order and semantic identity stay
@@ -44,6 +53,11 @@ export function animateAttr(meta, kind, step) {
 /**
  * 同目录 HTML 目标：文件名.html，可选 ?query / #fragment。
  * 拒绝协议、`//`、`/` 路径段和 `..`，避免跳出产物目录。
+ * @param {string} value
+ * @returns {boolean}
+ * @ensures empty: implies(value === '' || value.length > 2000 && value.trim() === value, !result)
+ * @ensures html: implies(result, value.includes('.html'))
+ * @ensures traversal: implies(value.startsWith('/') || value.startsWith('../') || value.startsWith('http://') || value.startsWith('https://'), !result)
  */
 export function isSiblingHtmlHref(value) {
   if (typeof value !== 'string') return false;
@@ -172,6 +186,16 @@ export function readLabelPillAttr({ x, y, width, height }, read) {
   return ` data-read-pill="" style="--archify-pill-x:${x}px;--archify-pill-y:${y}px;--archify-pill-w:${width}px;--archify-pill-h:${height}px;--archify-read-dx:${side}px;--archify-read-dh:${round(height - read.height)}px"`;
 }
 
+/**
+ * @param {string} from
+ * @param {string} to
+ * @param {string | null | undefined} label
+ * @param {string | null | undefined} key
+ * @param {string | null | undefined} id
+ * @returns {string}
+ * @ensures start: result.startsWith('data-edge-from="')
+ * @ensures plain: implies(label === undefined && key === undefined && id === undefined, !result.includes("'"))
+ */
 export function focusEdgeAttrs(from, to, label, key, id) {
   const named = label ? ` data-edge-label="${esc(label)}"` : '';
   const keyed = key !== undefined && key !== null ? ` data-edge-key="${esc(String(key))}"` : '';

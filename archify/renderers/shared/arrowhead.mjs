@@ -72,6 +72,15 @@ const CSS_NUMBER = /[+-]?(?:\d*\.\d+|\d+)(?:e[+-]?\d+)?/;
 const CSS_NUMBER_OR_PERCENT = new RegExp(`^${CSS_NUMBER.source}%?$`);
 const CSS_HUE = new RegExp(`^${CSS_NUMBER.source}(?:deg|grad|rad|turn)?$`);
 
+/**
+ * @param {readonly [number, number]} o
+ * @param {readonly [number, number]} a
+ * @param {readonly [number, number]} b
+ * @returns {number}
+ * @requires Math.abs(a[0]) <= 1e6 && Math.abs(a[1]) <= 1e6 && Math.abs(b[0]) <= 1e6 && Math.abs(b[1]) <= 1e6 && Math.abs(o[0]) <= 1e6 && Math.abs(o[1]) <= 1e6
+ * @ensures repeated: implies(a[0] === o[0] && a[1] === o[1], result === 0)
+ * @ensures level: implies(o[1] === a[1] && a[1] === b[1], result === 0)
+ */
 const turnDirection = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
 
 function convexHull(points) {
@@ -184,6 +193,12 @@ function standardPolygonHull(value) {
   return null;
 }
 
+/**
+ * @param {string} name
+ * @returns {boolean}
+ * @ensures prefix: implies(name.startsWith('mask-') || name.startsWith('offset-'), result)
+ * @ensures color: implies(name === 'fill' || name === 'stroke', !result)
+ */
 function hasUnsupportedMarkerEffect(name) {
   const property = name.replace(/^-webkit-/, '');
   return UNSUPPORTED_MARKER_EFFECTS.has(property) || property.startsWith('mask-') || property.startsWith('offset-');
@@ -230,6 +245,13 @@ function splitMarkerStyle(style) {
   return declarations;
 }
 
+/**
+ * @param {string} value
+ * @returns {string}
+ * @ensures shorter: result.length <= value.length
+ * @ensures blank: implies(value === '' || value === ' ', result === '')
+ * @ensures kept: implies(value === 'red', result === 'red')
+ */
 function trimCssWhitespace(value) {
   return value.replace(/^[ \t\n\f\r]+|[ \t\n\f\r]+$/g, '');
 }

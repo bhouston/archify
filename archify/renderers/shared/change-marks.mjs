@@ -9,6 +9,11 @@ const MARKED_STATES = new Set(['added', 'modified', 'removed']);
 const BADGE_GLYPH = { added: '+', modified: '~', removed: '\u2212' };
 const STROKE_VAR = { added: '--backend-stroke', modified: '--cloud-stroke', removed: '--security-stroke' };
 
+/**
+ * @param {{ readonly change?: string } | null | undefined} item
+ * @returns {boolean}
+ * @ensures result === (item?.change === 'added' || item?.change === 'modified' || item?.change === 'removed')
+ */
 const isMarked = (item) => MARKED_STATES.has(item?.change);
 
 // Change review mode starts when one element is added, modified, or removed.
@@ -83,10 +88,21 @@ const CHANGE_BADGE_SIZES = Object.freeze({
 
 export const CHANGE_EDGE_PREFIX_PX = 12;
 
+/**
+ * @param {{ readonly change?: string } | null | undefined} item
+ * @returns {boolean}
+ * @ensures result === (item?.change === 'added' || item?.change === 'modified' || item?.change === 'removed')
+ */
 export function isChangeMarked(item) {
   return isMarked(item);
 }
 
+/**
+ * @param {{ readonly change?: string } | null | undefined} item
+ * @returns {number}
+ * @ensures marked: implies(item?.change === 'added' || item?.change === 'modified' || item?.change === 'removed', result === 12)
+ * @ensures plain: implies(item?.change === undefined || item?.change === 'unchanged', result === 0)
+ */
 export function changeEdgeLabelExtraWidth(item) {
   return isMarked(item) ? CHANGE_EDGE_PREFIX_PX : 0;
 }
@@ -111,6 +127,13 @@ export const NODE_BADGE_CLEARANCE = Object.freeze({
   y: CHANGE_BADGE_SIZES.node.height / 2 + CHANGE_BADGE_TEXT_CLEARANCE,
 });
 
+/**
+ * @param {number} n
+ * @returns {number}
+ * @requires Math.abs(n) <= 1000000000
+ * @ensures sign: implies(n >= 0, result >= 0) && implies(n <= 0, result <= 0)
+ * @ensures nothing: implies(n === 0, result === 0)
+ */
 const roundTenth = (n) => Math.round(n * 10) / 10;
 
 export function nodeChangeBadgePos(rect, { rx = 8, rightInset = 0, minTop = 2, avoid = null } = {}) {
@@ -165,6 +188,12 @@ export function frameTitleBox(x, baseline, fontSize, text) {
   return { x, y: baseline - fontSize, width: textUnits(text) * fontSize * 0.62, height: fontSize * 1.3 };
 }
 
+/**
+ * @param {{ readonly change?: string } | null | undefined} item
+ * @returns {number}
+ * @ensures marked: implies(item?.change === 'added' || item?.change === 'modified' || item?.change === 'removed', result === 22)
+ * @ensures plain: implies(item?.change === undefined || item?.change === 'unchanged', result === 0)
+ */
 export function changeFrameBadgeWidth(item) {
   return isMarked(item) ? CHANGE_FRAME_BADGE_GAP + CHANGE_BADGE_SIZES.node.width : 0;
 }
@@ -275,6 +304,13 @@ export function changeMarkerTone(marker) {
   return FIXED_FALLBACK_TONES[base] || base.slice('arrowhead-'.length);
 }
 
+/**
+ * @param {{ readonly change: 'added' | 'modified' | 'removed' }} item
+ * @returns {string | null}
+ * @ensures added: implies(item.change === 'added', result === '--backend-stroke')
+ * @ensures removed: implies(item.change === 'removed', result === '--security-stroke')
+ * @ensures modified: implies(item.change === 'modified', result === '--cloud-stroke')
+ */
 export function changeStrokeVar(item) {
   return isMarked(item) ? STROKE_VAR[item.change] : null;
 }

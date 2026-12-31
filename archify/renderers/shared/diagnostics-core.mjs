@@ -1,3 +1,4 @@
+// Modified for a VerifyScript case study. See VERIFYSCRIPT.md in the root of the repository.
 // Pure JavaScript diagnostic runtime (no node:* imports, no process globals).
 import { rendererContext as defaultRendererContext, rendererEnv as defaultRendererEnv } from './renderer-context-core.mjs';
 
@@ -6,6 +7,13 @@ const CARD_DOT_ALIASES = new Map([
   ['purple', 'violet'], ['gray', 'slate'], ['grey', 'slate'],
 ]);
 
+/**
+ * @param {string} dot
+ * @returns {string}
+ * @ensures alias: implies(dot === 'blue' || dot === ' Blue ', result === 'cyan')
+ * @ensures gray: implies(dot === 'grey' || dot === 'gray', result === 'slate')
+ * @ensures other: implies(dot === 'cyan' || dot === 'pink', result === dot)
+ */
 export function normalizeCardDot(dot) {
   return typeof dot === 'string' ? CARD_DOT_ALIASES.get(dot.trim().toLowerCase()) ?? dot : dot;
 }
